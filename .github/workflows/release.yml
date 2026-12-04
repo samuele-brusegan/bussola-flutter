@@ -55,3 +55,13 @@ jobs:
           name: bussola-store-release.aab
           path: build/app/outputs/bundle/storeRelease/app-store-release.aab
           retention-days: 30
+
+      - name: Build signed APK (store flavor)
+        run: flutter build apk --release --flavor store
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bussola-store-release.apk
+          path: build/app/outputs/flutter-apk/app-store-release.apk
+          retention-days: 30
