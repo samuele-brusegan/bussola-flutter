@@ -12,7 +12,8 @@ class Passage {
 
   Passage(this.raw);
 
-  factory Passage.fromJson(Map<String, dynamic> j) => Passage(Map.of(j));
+  factory Passage.fromJson(Map<String, dynamic> j) =>
+      Passage((Map.of(j)) as Map<String, dynamic>);
 
   String get rawLine => '${raw['line'] ?? ''}';
   String get line => rawLine.split('_').first;
@@ -46,10 +47,10 @@ class Passage {
   Map<String, dynamic>? get vehicleProgress =>
       raw['vehicle_progress'] as Map<String, dynamic>?;
 
-  List<Map<String, dynamic>> get timingPoints => [
-        for (final t in (raw['timingPoints'] as List? ?? []))
-          if (t is Map) Map<String, dynamic>.from(t)
-      ];
+  List<Map<String, dynamic>> get timingPoints => <Map<String, dynamic>>[
+    for (final t in (raw['timingPoints'] as List? ?? []))
+      if (t is Map) Map<String, dynamic>.from(t),
+  ];
 
   static double? _num(dynamic v) {
     if (v is num) return v.toDouble();
@@ -67,57 +68,67 @@ class PassagesService {
   /// Scheduled GTFS passages (next ~2 hours), `/api/gtfs-passages`.
   static Future<List<Passage>> fetchScheduled(String stationId) async {
     try {
-      final res = await ApiClient.get(
-          '/api/gtfs-passages', {'stop': stationId, 'return': 'true'});
+      final res = await ApiClient.get('/api/gtfs-passages', <String, String>{
+        'stop': stationId,
+        'return': 'true',
+      });
       final list = res is List ? res : <dynamic>[];
-      final nextHour =
-          DateTime.now().add(const Duration(hours: 2)).toUtc();
+      final nextHour = DateTime.now().add(const Duration(hours: 2)).toUtc();
       final nextHourStr =
           '${nextHour.hour.toString().padLeft(2, '0')}:${nextHour.minute.toString().padLeft(2, '0')}';
-      return [
+      return ([
         for (final p in list)
-          if (p is Map &&
-              '${p['time'] ?? ''}'.compareTo(nextHourStr) < 0)
-            Passage.fromJson(Map<String, dynamic>.from(p))
-      ];
+          if (p is Map && '${p['time'] ?? ''}'.compareTo(nextHourStr) < 0)
+            Passage.fromJson(Map<String, dynamic>.from(p)),
+      ]) as List<Passage>;
     } catch (_) {
-      return [];
+      return ([]) as List<Passage>;
     }
   }
 
   /// Navigation passages from `/api/navigation/passages` (always scheduled).
-  static Future<List<Passage>> fetchNavigation(String stationId,
-      String stopName) async {
+  static Future<List<Passage>> fetchNavigation(
+    String stationId,
+    String stopName,
+  ) async {
     final ids = stationId.split('-').where((s) => s.isNotEmpty).toList();
     final now = DateTime.now();
     final time =
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
     final result = <Passage>[];
-    await Future.wait(ids.map((id) async {
-      try {
-        final data = await ApiClient.get(
-            '/api/navigation/passages', {'stop_id': id, 'time': time});
-        for (final line in (data as List? ?? [])) {
-          if (line is! Map) continue;
-          for (final dep in (line['departures'] as List? ?? [])) {
-            result.add(Passage({
-              'line': '${line['route_short_name'] ?? line['route_id'] ?? '?'}',
-              'trip_id': dep['trip_id'],
-              'gtfs_stop_id': id,
-              'destination': '${dep['destination'] ?? 'Navigazione'}',
-              'time': '${dep['time'] ?? ''}',
-              'real': false,
-              'service': 'navigation',
-              'route_color': line['route_color'],
-              'route_text_color': line['route_text_color'],
-              'stop_lat': line['stop_lat'],
-              'stop_lon': line['stop_lon'],
-              'stop': stopName.isNotEmpty ? stopName : stationId,
-            }));
+    await Future.wait(
+      (ids.map((id) async {
+        try {
+          final data = await ApiClient.get(
+            '/api/navigation/passages',
+            <String, String>{'stop_id': id, 'time': time},
+          );
+          for (final line in (data as List? ?? [])) {
+            if (line is! Map) continue;
+            for (final dep in (line['departures'] as List? ?? [])) {
+              result.add(
+                Passage(<String, dynamic>{
+                  'line':
+                      '${line['route_short_name'] ?? line['route_id'] ?? '?'}',
+                  'trip_id': dep['trip_id'],
+                  'gtfs_stop_id': id,
+                  'destination': '${dep['destination'] ?? 'Navigazione'}',
+                  'time': '${dep['time'] ?? ''}',
+                  'real': false,
+                  'service': 'navigation',
+                  'route_color': line['route_color'],
+                  'route_text_color': line['route_text_color'],
+                  'stop_lat': line['stop_lat'],
+                  'stop_lon': line['stop_lon'],
+                  'stop': stopName.isNotEmpty ? stopName : stationId,
+                }),
+              );
+            }
           }
-        }
-      } catch (_) {}
-    }));
+        } catch (_) {}
+      })) as Iterable<Future<dynamic>>,
+    );
+
     return result;
   }
 
@@ -130,15 +141,18 @@ class PassagesService {
     Set<String>? activeTripIds,
   }) {
     final result = [
-      for (final p in realtime ?? <Passage>[]) Passage(Map.of(p.raw))
+      for (final p in realtime ?? <Passage>[])
+        Passage((Map.of(p.raw)) as Map<String, dynamic>),
     ];
     final active = activeTripIds ?? <String>{};
     final scheduledByKey = <String, List<Passage>>{};
     for (final p in scheduled) {
-      scheduledByKey.putIfAbsent(lineDestKey(p), () => []).add(p);
+      scheduledByKey.putIfAbsent(lineDestKey(p), () => <Passage>[]).add(p);
     }
-    final stationStopIds =
-        stationId.split('-').where((s) => s.isNotEmpty).toSet();
+    final stationStopIds = stationId
+        .split('-')
+        .where((s) => s.isNotEmpty)
+        .toSet();
     final usedTripIds = result
         .map((p) => p.tripId ?? '')
         .where((s) => s.isNotEmpty)
@@ -151,8 +165,7 @@ class PassagesService {
         continue;
       }
       var candidates = (scheduledByKey[lineDestKey(p)] ?? <Passage>[])
-          .where((c) =>
-              c.tripId != null && !usedTripIds.contains(c.tripId))
+          .where((c) => c.tripId != null && !usedTripIds.contains(c.tripId))
           .toList();
       final target = passageMinutes(p);
       candidates = candidates.where((c) {
@@ -164,20 +177,21 @@ class PassagesService {
           .toList();
       Passage? candidate;
       if (activeCandidates.isNotEmpty) {
-        activeCandidates.sort((a, b) => (passageMinutes(a) ?? 1 << 30)
-            .compareTo(passageMinutes(b) ?? 1 << 30));
+        activeCandidates.sort(
+          (a, b) => (passageMinutes(a) ?? 1 << 30).compareTo(
+            passageMinutes(b) ?? 1 << 30,
+          ),
+        );
         candidate = activeCandidates.first;
       } else {
         candidates.sort((a, b) {
           final da = minutesDistance(passageMinutes(a), target) ?? 1 << 30;
           final db = minutesDistance(passageMinutes(b), target) ?? 1 << 30;
           if (da != db) return da.compareTo(db);
-          final sa = stationStopIds.contains(
-                  '${a.gtfsStopId ?? a.stop}')
+          final sa = stationStopIds.contains('${a.gtfsStopId ?? a.stop}')
               ? 0
               : 1;
-          final sb = stationStopIds.contains(
-                  '${b.gtfsStopId ?? b.stop}')
+          final sb = stationStopIds.contains('${b.gtfsStopId ?? b.stop}')
               ? 0
               : 1;
           return sa.compareTo(sb);
@@ -207,12 +221,14 @@ class PassagesService {
         final signedDiff = ((pMin - nowMin + 720) % 1440 + 1440) % 1440 - 720;
         if (signedDiff < -5) continue;
       }
-      final covered = result.any((r) =>
-          r.real &&
-          lineDestKey(r) == ld &&
-          (passageMinutes(r) == null ||
-              (minutesDistance(passageMinutes(r), pMin) ?? 1 << 30) <=
-                  coverTolerance));
+      final covered = result.any(
+        (r) =>
+            r.real &&
+            lineDestKey(r) == ld &&
+            (passageMinutes(r) == null ||
+                (minutesDistance(passageMinutes(r), pMin) ?? 1 << 30) <=
+                    coverTolerance),
+      );
       if (covered) continue;
 
       var time = p.time;
@@ -226,12 +242,11 @@ class PassagesService {
       if (!added.add(full)) continue;
       result.add(p);
     }
-    return result;
+    return (result) as List<Passage>;
   }
 
   /// Likely strike: realtime answered OK but empty, ≥2 scheduled, not <5am.
-  static bool isLikelyStrike(
-      List<Passage>? realtime, List<Passage> scheduled) {
+  static bool isLikelyStrike(List<Passage>? realtime, List<Passage> scheduled) {
     if (realtime == null || realtime.isNotEmpty) return false;
     if (scheduled.length < 2) return false;
     if (DateTime.now().hour < 5) return false;
@@ -239,33 +254,45 @@ class PassagesService {
   }
 
   /// Cross-check: sample other realtime stops; strike only if all empty.
-  static Future<bool> confirmStrikeCrossCheck(String stationId,
-      {int sampleSize = 3}) async {
+  static Future<bool> confirmStrikeCrossCheck(
+    String stationId, {
+    int sampleSize = 3,
+  }) async {
     try {
       final catalog = await ActvRealtime.stopsCatalog();
-      final allIds = [
-        for (final s in catalog) '${s['name'] ?? ''}'
-      ].where((s) => s.isNotEmpty).toList();
+      final allIds = [for (final s in catalog) '${s['name'] ?? ''}']
+          .where((s) => s.isNotEmpty)
+          .toList();
       final current = stationId.split('-').where((s) => s.isNotEmpty).toSet();
       final pool = allIds
-          .where((id) =>
-              !current.contains(id.replaceAll(RegExp(r'-web-aut$'), '')))
+          .where(
+            (id) => !current.contains(id.replaceAll(RegExp(r'-web-aut$'), '')),
+          )
           .toList();
       if (pool.isEmpty) return false;
       final step = (pool.length / sampleSize).floor().clamp(1, pool.length);
       final sample = <String>[];
-      for (var i = 0; i < pool.length && sample.length < sampleSize; i += step) {
+      for (
+        var i = 0;
+        i < pool.length && sample.length < sampleSize;
+        i += step
+      ) {
         sample.add(pool[i]);
       }
-      final results = await Future.wait(sample.map((id) async {
-        try {
-          final data = await ActvRealtime.rawGet('/passages/$id',
-              timeout: const Duration(milliseconds: 2500));
-          return (data as List? ?? []).isEmpty ? 'empty' : 'has';
-        } catch (_) {
-          return 'error';
-        }
-      }));
+      final results = await Future.wait(
+        (sample.map((id) async {
+          try {
+            final data = await ActvRealtime.rawGet(
+              '/passages/$id',
+              timeout: const Duration(milliseconds: 2500),
+            );
+            return (data as List? ?? []).isEmpty ? 'empty' : 'has';
+          } catch (_) {
+            return 'error';
+          }
+        })) as Iterable<Future<dynamic>>,
+      );
+
       return results.isNotEmpty && results.every((r) => r == 'empty');
     } catch (_) {
       return false;
@@ -274,55 +301,66 @@ class PassagesService {
 
   /// Coordinates of the station's sub-stops (`/api/stops?stop=`).
   static Future<List<(double, double)>> fetchStopCoords(
-      String stationId) async {
+    String stationId,
+  ) async {
     try {
-      final res = await ApiClient.get('/api/stops', {'stop': stationId});
-      return [
+      final res = await ApiClient.get('/api/stops', <String, String>{
+        'stop': stationId,
+      });
+      return ([
         for (final s in (res as List? ?? []))
           if (Passage._num(s['stop_lat'] ?? s['lat']) != null &&
               Passage._num(s['stop_lon'] ?? s['lng'] ?? s['lon']) != null)
             (
               Passage._num(s['stop_lat'] ?? s['lat'])!,
               Passage._num(s['stop_lon'] ?? s['lng'] ?? s['lon'])!,
-            )
-      ];
+            ),
+      ]) as List<(double, double)>;
     } catch (_) {
-      return [];
+      return ([]) as List<(double, double)>;
     }
   }
 
   /// Vehicles for the given trip ids (both services).
-  static Future<List<Vehicle>> fetchStopVehicles(
-      List<String?> tripIds) async {
+  static Future<List<Vehicle>> fetchStopVehicles(List<String?> tripIds) async {
     final ids = tripIds
         .whereType<String>()
         .where((s) => s.isNotEmpty)
         .toSet()
         .join(',');
-    if (ids.isEmpty) return [];
-    final results = await Future.wait([
-      ApiClient.get('/api/realtime/vehicles',
-              {'service': 'automobilistico', 'tripIds': ids})
-          .then((res) => (res as Map)['vehicles'] as List? ?? [])
-          .catchError((_) => <dynamic>[]),
-      ApiClient.get('/api/navigation/vehicles', {'tripIds': ids})
-          .then((res) => res is List ? res : <dynamic>[])
-          .catchError((_) => <dynamic>[]),
-    ]);
-    return [
+    if (ids.isEmpty) return ([]) as List<Vehicle>;
+    final results = await Future.wait(
+      ([
+        ApiClient.get('/api/realtime/vehicles', <String, String>{
+              'service': 'automobilistico',
+              'tripIds': ids,
+            })
+            .then((res) => (res as Map)['vehicles'] as List? ?? [])
+            .catchError((_) => <dynamic>[]),
+        ApiClient.get('/api/navigation/vehicles', <String, String>{
+              'tripIds': ids,
+            })
+            .then((res) => res is List ? res : <dynamic>[])
+            .catchError((_) => <dynamic>[]),
+      ]) as Iterable<Future<dynamic>>,
+    );
+
+    return ([
       for (final list in results)
         for (final v in list)
-          if (v is Map) Vehicle.fromJson(Map<String, dynamic>.from(v))
-    ];
+          if (v is Map) Vehicle.fromJson(Map<String, dynamic>.from(v)),
+    ]) as List<Vehicle>;
   }
 
   /// Attaches vehicle position/distance to passages (mutates `raw`).
   static void attachVehicles(
-      List<Passage> passages, List<Vehicle> vehicles,
-      {List<(double, double)> stationCoords = const []}) {
+    List<Passage> passages,
+    List<Vehicle> vehicles, {
+    List<(double, double)> stationCoords = const <(double, double)>[],
+  }) {
     final byTrip = {
       for (final v in vehicles)
-        if (v.tripId.isNotEmpty && v.lat != null) v.tripId: v
+        if (v.tripId.isNotEmpty && v.lat != null) v.tripId: v,
     };
     for (final p in passages) {
       final v = byTrip[p.tripId ?? ''];
@@ -334,8 +372,8 @@ class PassagesService {
       d ??= stationCoords.isEmpty
           ? null
           : stationCoords
-              .map((c) => getDist(v.lat!, v.lon!, c.$1, c.$2))
-              .reduce((a, b) => a < b ? a : b);
+                .map((c) => getDist(v.lat!, v.lon!, c.$1, c.$2))
+                .reduce((a, b) => a < b ? a : b);
       p.raw['vehicle_distance_m'] = d;
     }
   }
@@ -346,36 +384,44 @@ class PassagesService {
     final groups = <String, Set<String>>{};
     for (final p in passages) {
       if (p.vehicleInfo == null || p.tripId == null) continue;
-      final service = p.service == 'navigation' ? 'navigation' : 'automobilistico';
-      groups.putIfAbsent(service, () => {}).add(p.tripId!);
+      final service = p.service == 'navigation'
+          ? 'navigation'
+          : 'automobilistico';
+      groups.putIfAbsent(service, () => <String>{}).add(p.tripId!);
     }
     if (groups.isEmpty) return;
     final shapes = <Map<String, dynamic>>[];
-    await Future.wait(groups.entries.map((e) async {
-      try {
-        final q = {'tripIds': e.value.join(','), 'cache': '1'};
-        if (e.key == 'navigation') q['service'] = 'navigation';
-        final res = await ApiClient.get('/api/lines-shapes', q);
-        for (final s in (res as List? ?? [])) {
-          if (s is Map) shapes.add(Map<String, dynamic>.from(s));
-        }
-      } catch (_) {}
-    }));
-    final byTrip = {
-      for (final s in shapes) '${s['trip_id'] ?? ''}': s
-    };
+    await Future.wait(
+      (groups.entries.map((e) async {
+        try {
+          final q = {'tripIds': e.value.join(','), 'cache': '1'};
+          if (e.key == 'navigation') q['service'] = 'navigation';
+          final res = await ApiClient.get(
+            '/api/lines-shapes',
+            (q) as Map<String, String>,
+          );
+          for (final s in (res as List? ?? [])) {
+            if (s is Map) shapes.add(Map<String, dynamic>.from(s));
+          }
+        } catch (_) {}
+      })) as Iterable<Future<dynamic>>,
+    );
+
+    final byTrip = {for (final s in shapes) '${s['trip_id'] ?? ''}': s};
     for (final p in passages) {
-      p.raw['vehicle_progress'] =
-          _progress(p, byTrip[p.tripId ?? '']);
+      p.raw['vehicle_progress'] = _progress(p, byTrip[p.tripId ?? '']);
     }
   }
 
   static Map<String, dynamic>? _progress(
-      Passage p, Map<String, dynamic>? shape) {
+    Passage p,
+    Map<String, dynamic>? shape,
+  ) {
     final stops = (shape?['stops'] as List? ?? shape?['path'] as List? ?? []);
     if (p.vehicleInfo == null) return null;
-    final boarding = stops.indexWhere((s) =>
-        '${s['id'] ?? s['stop_id']}' == '${p.gtfsStopId}');
+    final boarding = stops.indexWhere(
+      (s) => '${s['id'] ?? s['stop_id']}' == '${p.gtfsStopId}',
+    );
     if (boarding < 0) return null;
     var nearest = -1;
     var nearestD = double.infinity;
@@ -400,10 +446,9 @@ class PassagesService {
     final boardingD = (bLat != null && bLon != null)
         ? getDist(vLat, vLon, bLat, bLon)
         : null;
-    return {
+    return <String, dynamic>{
       'stopsToBoarding': boarding - nearest,
-      'boardingPassed':
-          nearest > boarding && (boardingD ?? 0) > 150,
+      'boardingPassed': nearest > boarding && (boardingD ?? 0) > 150,
     };
   }
 
@@ -436,12 +481,14 @@ class PassagesService {
     }
     final rel = RegExp(r"^\s*(\d+)\s*'\s*$").firstMatch(time);
     if (rel != null) {
-      final target =
-          DateTime.now().add(Duration(minutes: int.parse(rel.group(1)!)));
+      final target = DateTime.now().add(
+        Duration(minutes: int.parse(rel.group(1)!)),
+      );
       return target.hour * 60 + target.minute;
     }
     final parts = time.split(':').map(int.tryParse).toList();
-    if (parts.isEmpty || parts[0] == null ||
+    if (parts.isEmpty ||
+        parts[0] == null ||
         (parts.length > 1 && parts[1] == null)) {
       return null;
     }
@@ -456,8 +503,11 @@ class PassagesService {
   }
 
   /// Label for the vehicle distance ("a 350 m" / "a 1,2 km").
-  static String vehicleLabel(double? meters,
-      {String detected = 'Posizione rilevata', String at = 'a'}) {
+  static String vehicleLabel(
+    double? meters, {
+    String detected = 'Posizione rilevata',
+    String at = 'a',
+  }) {
     if (meters == null || !meters.isFinite) return detected;
     if (meters < 950) {
       return '$at ${(meters / 10).round().clamp(1, 100000) * 10} m';

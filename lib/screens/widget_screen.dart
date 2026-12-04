@@ -31,7 +31,7 @@ class WidgetScreen extends StatefulWidget {
 }
 
 class _WidgetScreenState extends State<WidgetScreen> {
-  List<Map<String, dynamic>> _passages = [];
+  List<Map<String, dynamic>> _passages = <Map<String, dynamic>>[];
   Timer? _timer;
 
   @override
@@ -59,35 +59,43 @@ class _WidgetScreenState extends State<WidgetScreen> {
     return Scaffold(
       backgroundColor: dark ? const Color(0xFF1A1A1A) : Colors.white,
       body: Column(
-        children: [
+        children: <Widget>[
           Container(
             width: double.infinity,
             color: dark ? const Color(0xFF004D30) : const Color(0xFF009E61),
             padding: EdgeInsets.fromLTRB(
-                14, MediaQuery.of(context).padding.top + 10, 14, 12),
+              14,
+              MediaQuery.of(context).padding.top + 10,
+              14,
+              12,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   widget.name.isEmpty
                       ? context.l10n.stopDefaultName(widget.stopId)
                       : widget.name,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17),
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
                 ),
-                Text(widget.stopId,
-                    style: const TextStyle(
-                        color: Colors.white70, fontSize: 12)),
+                Text(
+                  widget.stopId,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
               ],
             ),
           ),
           Expanded(
             child: _passages.isEmpty
                 ? Center(
-                    child: Text(context.l10n.noPassagesScheduled,
-                        style: TextStyle(color: context.muted)),
+                    child: Text(
+                      context.l10n.noPassagesScheduled,
+                      style: TextStyle(color: context.muted),
+                    ),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.all(8),
@@ -99,40 +107,44 @@ class _WidgetScreenState extends State<WidgetScreen> {
                       return FutureBuilder<(Color, Color)>(
                         future: LineColors.badge('bus', line),
                         builder: (context, snap) {
-                          final (bg, fg) = snap.data ??
-                              LineColors.fallbackBadge(line);
+                          final (bg, fg) =
+                              snap.data ?? LineColors.fallbackBadge(line);
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(children: [
-                              LineBadge(
+                            child: Row(
+                              children: <Widget>[
+                                LineBadge(
                                   label: line.split('_').first,
                                   color: bg,
-                                  textColor: fg),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${p['destination'] ?? ''}',
-                                  style: TextStyle(
+                                  textColor: fg,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${p['destination'] ?? ''}',
+                                    style: TextStyle(
                                       color: dark
                                           ? Colors.white
                                           : const Color(0xFF333333),
-                                      fontSize: 13),
-                                  overflow: TextOverflow.ellipsis,
+                                      fontSize: 13,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${p['time'] == 'departure' ? context.l10n.now : p['time']}',
-                                style: TextStyle(
-                                  color: real
-                                      ? const Color(0xFF009E61)
-                                      : dark
-                                          ? Colors.white
-                                          : const Color(0xFF333333),
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
+                                Text(
+                                  '${p['time'] == 'departure' ? context.l10n.now : p['time']}',
+                                  style: TextStyle(
+                                    color: real
+                                        ? const Color(0xFF009E61)
+                                        : dark
+                                        ? Colors.white
+                                        : const Color(0xFF333333),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
-                            ]),
+                              ],
+                            ),
                           );
                         },
                       );
@@ -146,9 +158,10 @@ class _WidgetScreenState extends State<WidgetScreen> {
               child: Text(
                 context.l10n.openOnActvLive,
                 style: TextStyle(
-                    color: const Color(0xFF009E61),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13),
+                  color: const Color(0xFF009E61),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),

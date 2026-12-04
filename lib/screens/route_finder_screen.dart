@@ -28,7 +28,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   bool _return = false;
   TimeOfDay? _returnTime;
   bool _optionsOpen = false;
-  List<Map<String, dynamic>> _favRoutes = [];
+  List<Map<String, dynamic>> _favRoutes = <Map<String, dynamic>>[];
 
   @override
   void initState() {
@@ -54,8 +54,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
         _origin = RoutePoint.fromJson(Map<String, dynamic>.from(o));
       }
       if (d is Map) {
-        _destination =
-            RoutePoint.fromJson(Map<String, dynamic>.from(d));
+        _destination = RoutePoint.fromJson(Map<String, dynamic>.from(d));
       }
       if (optimize != null) _optimize = optimize;
       _return = ret;
@@ -65,14 +64,16 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       if (timeStr != null) {
         final p = timeStr.split(':');
         _time = TimeOfDay(
-            hour: int.tryParse(p[0]) ?? 0,
-            minute: int.tryParse(p[1]) ?? 0);
+          hour: int.tryParse(p[0]) ?? 0,
+          minute: int.tryParse(p[1]) ?? 0,
+        );
       }
       if (retTime != null) {
         final p = retTime.split(':');
         _returnTime = TimeOfDay(
-            hour: int.tryParse(p[0]) ?? 0,
-            minute: int.tryParse(p[1]) ?? 0);
+          hour: int.tryParse(p[0]) ?? 0,
+          minute: int.tryParse(p[1]) ?? 0,
+        );
       }
     });
   }
@@ -82,26 +83,29 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       await Storage.setJson(Storage.routeOrigin, _origin!.toJson());
     }
     if (_destination != null) {
-      await Storage.setJson(
-          Storage.routeDestination, _destination!.toJson());
+      await Storage.setJson(Storage.routeDestination, _destination!.toJson());
     }
-    await Storage.setString(Storage.routeDepartureDate,
-        DateFormat('yyyy-MM-dd').format(_date));
     await Storage.setString(
-        Storage.routeDepartureTime, _fmtTime(_time));
+      Storage.routeDepartureDate,
+      DateFormat('yyyy-MM-dd').format(_date),
+    );
+    await Storage.setString(Storage.routeDepartureTime, _fmtTime(_time));
     await Storage.setString(Storage.routeOptimize, _optimize);
     await Storage.setBool(Storage.routeReturnTrip, _return);
     if (_returnTime != null) {
-      await Storage.setString(
-          Storage.routeReturnTime, _fmtTime(_returnTime!));
+      await Storage.setString(Storage.routeReturnTime, _fmtTime(_returnTime!));
     }
-    await Storage.setString(Storage.routeLastUsedAt,
-        '${DateTime.now().millisecondsSinceEpoch}');
+    await Storage.setString(
+      Storage.routeLastUsedAt,
+      '${DateTime.now().millisecondsSinceEpoch}',
+    );
   }
 
   Future<void> _pickStation(bool isOrigin) async {
-    final p = await showStationSelector(context,
-        type: isOrigin ? 'origin' : 'destination');
+    final p = await showStationSelector(
+      context,
+      type: isOrigin ? 'origin' : 'destination',
+    );
     if (p == null) return;
     setState(() {
       if (isOrigin) {
@@ -114,10 +118,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   }
 
   void _swap() => setState(() {
-        final t = _origin;
-        _origin = _destination;
-        _destination = t;
-      });
+    final t = _origin;
+    _origin = _destination;
+    _destination = t;
+  });
 
   Future<void> _pickDate() async {
     final d = await showDatePicker(
@@ -147,10 +151,8 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
 
   Future<void> _search() async {
     if (_origin == null || _destination == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(context.l10n.selectOriginDest)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.selectOriginDest)));
       return;
     }
     await _save();
@@ -176,14 +178,14 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
 
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(title: context.l10n.findRouteTitle),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: SliverList(
-              delegate: SliverChildListDelegate([
+              delegate: SliverChildListDelegate(<Widget>[
                 if (_favRoutes.isNotEmpty) ...[
                   SectionLabel(context.l10n.favRoutes),
                   const SizedBox(height: 8),
@@ -200,15 +202,13 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                 Center(
                   child: IconButton(
                     onPressed: _swap,
-                    icon: Icon(Icons.swap_vert,
-                        color: context.green, size: 30),
+                    icon: Icon(Icons.swap_vert, color: context.green, size: 30),
                   ),
                 ),
                 _SelectionCard(
                   icon: Icons.place_outlined,
                   label: context.l10n.destination,
-                  value:
-                      _destination?.name ?? context.l10n.selectDestination,
+                  value: _destination?.name ?? context.l10n.selectDestination,
                   selected: _destination != null,
                   onTap: () => _pickStation(false),
                 ),
@@ -216,16 +216,15 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
-                    children: [
+                    children: <Widget>[
                       InkWell(
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.radius),
-                        onTap: () => setState(
-                            () => _optionsOpen = !_optionsOpen),
+                        borderRadius: BorderRadius.circular(AppTheme.radius),
+                        onTap: () =>
+                            setState(() => _optionsOpen = !_optionsOpen),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Row(
-                            children: [
+                            children: <Widget>[
                               Expanded(
                                 child: Text(
                                   context.l10n.departureReturnOptions,
@@ -247,17 +246,16 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                       ),
                       if (_optionsOpen)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              16, 0, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              SectionLabel(context.l10n
-                                  .selectDepartureDateTime),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              SectionLabel(
+                                context.l10n.selectDepartureDateTime,
+                              ),
                               const SizedBox(height: 10),
                               Row(
-                                children: [
+                                children: <Widget>[
                                   Expanded(
                                     child: _Trigger(
                                       text: df.format(_date),
@@ -268,8 +266,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                                   Expanded(
                                     child: _Trigger(
                                       text: _fmtTime(_time),
-                                      onTap: () =>
-                                          _pickTime(false),
+                                      onTap: () => _pickTime(false),
                                     ),
                                   ),
                                 ],
@@ -279,34 +276,32 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                               const SizedBox(height: 10),
                               Wrap(
                                 spacing: 8,
-                                children: [
+                                children: <Widget>[
                                   for (final (value, label) in [
                                     ('time', context.l10n.optTime),
-                                    ('transfers',
-                                        context.l10n.optTransfers),
-                                    ('walking',
-                                        context.l10n.optWalking),
+                                    ('transfers', context.l10n.optTransfers),
+                                    ('walking', context.l10n.optWalking),
                                   ])
                                     ChoiceChip(
                                       label: Text(label),
-                                      selected:
-                                          _optimize == value,
-                                      onSelected: (_) => setState(
-                                          () => _optimize = value),
+                                      selected: _optimize == value,
+                                      onSelected: (_) =>
+                                          setState(() => _optimize = value),
                                     ),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text(context.l10n.returnTrip,
-                                    style: TextStyle(
-                                        color: context.ink,
-                                        fontWeight:
-                                            FontWeight.w600)),
+                                title: Text(
+                                  context.l10n.returnTrip,
+                                  style: TextStyle(
+                                    color: context.ink,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 value: _return,
-                                onChanged: (v) => setState(
-                                    () => _return = v),
+                                onChanged: (v) => setState(() => _return = v),
                               ),
                               if (_return)
                                 _Trigger(
@@ -339,27 +334,22 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     final d = r['destination'] as Map?;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: () {
         if (o == null || d == null) return;
         setState(() {
-          _origin =
-              RoutePoint.fromJson(Map<String, dynamic>.from(o));
-          _destination =
-              RoutePoint.fromJson(Map<String, dynamic>.from(d));
+          _origin = RoutePoint.fromJson(Map<String, dynamic>.from(o));
+          _destination = RoutePoint.fromJson(Map<String, dynamic>.from(d));
         });
       },
       child: Row(
-        children: [
+        children: <Widget>[
           Icon(Icons.star, color: AppColors.gold, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '${o?['name'] ?? ''} → ${d?['name'] ?? ''}',
-              style: TextStyle(
-                  color: context.ink,
-                  fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -369,8 +359,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
               _favRoutes = await FavoriteRoutesService.load();
               if (mounted) setState(() {});
             },
-            child: Icon(Icons.close,
-                size: 18, color: context.muted),
+            child: Icon(Icons.close, size: 18, color: context.muted),
           ),
         ],
       ),
@@ -398,20 +387,19 @@ class _SelectionCard extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       child: Row(
-        children: [
+        children: <Widget>[
           Icon(icon, color: context.green, size: 26),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 SectionLabel(label),
                 const SizedBox(height: 3),
                 Text(
                   value,
                   style: TextStyle(
-                    color:
-                        selected ? context.ink : context.muted,
+                    color: selected ? context.ink : context.muted,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -437,8 +425,7 @@ class _Trigger extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: context.surface2,
           borderRadius: BorderRadius.circular(12),
@@ -446,13 +433,12 @@ class _Trigger extends StatelessWidget {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(text,
-                style: TextStyle(
-                    color: context.ink,
-                    fontWeight: FontWeight.w600)),
-            Icon(Icons.chevron_right,
-                size: 18, color: context.muted),
+          children: <Widget>[
+            Text(
+              text,
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: context.muted),
           ],
         ),
       ),

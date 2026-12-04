@@ -33,9 +33,14 @@ class AppHeader extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: dark
-                ? const [Color(0xFF0E5A3C), Color(0xFF15935E)]
-                : const [AppColors.lightGreenDark, AppColors.lightGreen],
+            colors:
+                (dark
+                        ? const [Color(0xFF0E5A3C), Color(0xFF15935E)]
+                        : const [
+                            AppColors.lightGreenDark,
+                            AppColors.lightGreen,
+                          ])
+                    as List<Color>,
           ),
         ),
         padding: EdgeInsets.only(
@@ -46,13 +51,15 @@ class AppHeader extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Row(
-              children: [
+              children: <Widget>[
                 if (showBack)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: _CircleBackButton(onTap: () => Navigator.maybePop(context)),
+                    child: _CircleBackButton(
+                      onTap: () => Navigator.maybePop(context),
+                    ),
                   ),
                 if (brand != null && !showBack)
                   Text(
@@ -132,7 +139,8 @@ class ThemeToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final darkActive = mode == ThemeMode.dark ||
+    final darkActive =
+        mode == ThemeMode.dark ||
         (mode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     return Material(

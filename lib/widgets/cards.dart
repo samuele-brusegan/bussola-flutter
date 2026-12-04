@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
         color: context.surface,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         border: Border.all(color: context.border),
-        boxShadow: [
+        boxShadow: <BoxShadow>[
           BoxShadow(
             color: context.isDark
                 ? Colors.black.withValues(alpha: 0.2)
@@ -103,7 +103,7 @@ class LoadingView extends StatelessWidget {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
+        children: <Widget>[
           const CircularProgressIndicator(),
           if (message != null) ...[
             const SizedBox(height: 12),
@@ -128,7 +128,7 @@ class ErrorView extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
+          children: <Widget>[
             Icon(Icons.cloud_off, size: 40, color: context.muted),
             const SizedBox(height: 12),
             Text(

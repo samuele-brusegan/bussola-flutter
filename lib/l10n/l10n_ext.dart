@@ -8,11 +8,11 @@ extension L10nX on BuildContext {
 
 /// Localizes an API day name ("monday"…"sunday").
 String localizedDay(BuildContext context, String day) => switch (day) {
-      'tuesday' => context.l10n.dayTuesday,
-      'wednesday' => context.l10n.dayWednesday,
-      'thursday' => context.l10n.dayThursday,
-      'friday' => context.l10n.dayFriday,
-      'saturday' => context.l10n.daySaturday,
-      'sunday' => context.l10n.daySunday,
-      _ => context.l10n.dayMonday,
-    };
+  'tuesday' => context.l10n.dayTuesday,
+  'wednesday' => context.l10n.dayWednesday,
+  'thursday' => context.l10n.dayThursday,
+  'friday' => context.l10n.dayFriday,
+  'saturday' => context.l10n.daySaturday,
+  'sunday' => context.l10n.daySunday,
+  _ => context.l10n.dayMonday,
+};

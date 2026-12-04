@@ -41,7 +41,13 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
   final _timeCtl = TextEditingController();
 
   static const _days = [
-    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
   ];
 
   String get _day => _days[_date.weekday - 1];
@@ -62,13 +68,16 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
 
   Future<void> _loadCatalog() async {
     try {
-      final res = await ApiClient.get('/api/line-catalog',
-          {'service': 'automobilistico', 'date': _dateStr, 'day': _day});
+      final res = await ApiClient.get('/api/line-catalog', <String, String>{
+        'service': 'automobilistico',
+        'date': _dateStr,
+        'day': _day,
+      });
       if (!mounted) return;
       setState(() {
-        _catalog = [
+        _catalog = <LineCatalogEntry>[
           for (final l in ((res as Map)['lines'] as List? ?? []))
-            LineCatalogEntry.fromJson(l)
+            LineCatalogEntry.fromJson(l),
         ];
       });
     } catch (_) {}
@@ -86,7 +95,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
   }
 
   List<TripStop> get _destinations {
-    if (_origin == null) return [];
+    if (_origin == null) return <TripStop>[];
     final out = <String, TripStop>{};
     for (final v in _variants!) {
       final idx = v.stops.indexWhere((s) => s.id == _origin);
@@ -110,7 +119,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
       _destination = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-variants', {
+      final res = await ApiClient.get('/api/line-variants', <String, String>{
         'line': line,
         'service': 'automobilistico',
         'date': _dateStr,
@@ -119,9 +128,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
       if (!mounted) return;
       if (res is Map && res['success'] == true) {
         setState(() {
-          _variants = [
+          _variants = <LineVariant>[
             for (final v in (res['variants'] as List? ?? []))
-              LineVariant.fromJson(v)
+              LineVariant.fromJson(v),
           ];
           _loading = false;
         });
@@ -129,7 +138,11 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
         throw ApiException('${res is Map ? res['error'] : 'Errore'}');
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
     }
   }
 
@@ -142,7 +155,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
       _selectedTripId = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-trips', {
+      final res = await ApiClient.get('/api/line-trips', <String, String>{
         'line': _line!,
         'origin': _origin!,
         'destination': _destination!,
@@ -165,12 +178,17 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
         throw ApiException('${res is Map ? res['error'] : 'Errore'}');
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
     }
   }
 
-  int get _pageCount =>
-      _trips == null || _trips!.isEmpty ? 1 : ((_trips!.length - 1) ~/ _perPage) + 1;
+  int get _pageCount => _trips == null || _trips!.isEmpty
+      ? 1
+      : ((_trips!.length - 1) ~/ _perPage) + 1;
 
   void _jumpToPage() {
     final p = int.tryParse(_pageCtl.text.trim());
@@ -198,7 +216,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
     final l10n = context.l10n;
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: SlimHeader(
               showBack: true,
@@ -209,7 +227,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: SliverList(
-              delegate: SliverChildListDelegate([
+              delegate: SliverChildListDelegate(<Widget>[
                 _finderCard(l10n),
                 const SizedBox(height: 16),
                 _tripsCard(l10n),
@@ -225,7 +243,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           SectionLabel(l10n.busService),
           const SizedBox(height: 4),
           Text(
@@ -239,12 +257,12 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Expanded(
                 flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  children: <Widget>[
                     SectionLabel(l10n.lineLabel),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
@@ -256,9 +274,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                             : l10n.pickLineFirst,
                         isDense: true,
                       ),
-                      items: [
+                      items: <DropdownMenuItem<String>>[
                         for (final e in _catalog ?? <LineCatalogEntry>[])
-                          DropdownMenuItem(
+                          DropdownMenuItem<String>(
                             value: e.line,
                             child: Text(
                               '${e.line} · ${e.name}',
@@ -273,9 +291,10 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                             },
                     ),
                     const SizedBox(height: 4),
-                    Text(l10n.lineHelp,
-                        style: TextStyle(
-                            color: context.muted, fontSize: 11)),
+                    Text(
+                      l10n.lineHelp,
+                      style: TextStyle(color: context.muted, fontSize: 11),
+                    ),
                   ],
                 ),
               ),
@@ -284,7 +303,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                 flex: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  children: <Widget>[
                     SectionLabel(l10n.dateLabel),
                     const SizedBox(height: 6),
                     InkWell(
@@ -294,9 +313,11 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                           context: context,
                           initialDate: _date,
                           firstDate: DateTime.now().subtract(
-                              const Duration(days: 30)),
-                          lastDate: DateTime.now()
-                              .add(const Duration(days: 90)),
+                            const Duration(days: 30),
+                          ),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 90),
+                          ),
                         );
                         if (d != null) {
                           setState(() => _date = d);
@@ -306,29 +327,33 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: context.surface2,
                           borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: context.border),
+                          border: Border.all(color: context.border),
                         ),
                         child: Row(
-                          children: [
+                          children: <Widget>[
                             Expanded(
                               child: Text(
                                 DateFormat.yMd(
-                                        Localizations.localeOf(
-                                                context)
-                                            .toLanguageTag())
-                                    .format(_date),
+                                  Localizations.localeOf(context)
+                                      .toLanguageTag(),
+                                ).format(_date),
                                 style: TextStyle(
-                                    color: context.ink,
-                                    fontWeight: FontWeight.w600),
+                                  color: context.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                            Icon(Icons.calendar_today,
-                                size: 16, color: context.muted),
+                            Icon(
+                              Icons.calendar_today,
+                              size: 16,
+                              color: context.muted,
+                            ),
                           ],
                         ),
                       ),
@@ -344,23 +369,20 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
           _stopDropdown(
             value: _origin,
             items: _allStops,
-            hint: _variants == null
-                ? l10n.pickLineFirst
-                : l10n.selectDeparture,
+            hint: _variants == null ? l10n.pickLineFirst : l10n.selectDeparture,
             onChanged: _variants == null
                 ? null
                 : (v) => setState(() {
-                      _origin = v;
-                      _destination = null;
-                      _trips = null;
-                      _selectedTripId = null;
-                    }),
+                    _origin = v;
+                    _destination = null;
+                    _trips = null;
+                    _selectedTripId = null;
+                  }),
           ),
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child:
-                  Icon(Icons.arrow_downward, color: context.muted),
+              child: Icon(Icons.arrow_downward, color: context.muted),
             ),
           ),
           SectionLabel(l10n.destination),
@@ -380,9 +402,10 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text('$_error',
-                style: const TextStyle(
-                    color: Colors.red, fontSize: 13)),
+            Text(
+              '$_error',
+              style: const TextStyle(color: Colors.red, fontSize: 13),
+            ),
           ],
         ],
       ),
@@ -399,9 +422,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(hintText: hint, isDense: true),
-      items: [
+      items: <DropdownMenuItem<String>>[
         for (final s in items)
-          DropdownMenuItem(
+          DropdownMenuItem<String>(
             value: s.id,
             child: Text(s.name, overflow: TextOverflow.ellipsis),
           ),
@@ -415,13 +438,13 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  children: <Widget>[
                     SectionLabel(l10n.tripsResults),
                     const SizedBox(height: 4),
                     Text(
@@ -438,7 +461,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
               if (trips != null && trips.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: context.surface2,
                     borderRadius: BorderRadius.circular(999),
@@ -446,47 +471,38 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                   child: Text(
                     l10n.tripsCount(trips.length),
                     style: TextStyle(
-                        color: context.muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700),
+                      color: context.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 10),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: LoadingView(),
-            )
+            const Padding(padding: EdgeInsets.all(24), child: LoadingView())
           else if (trips == null)
-            Text(l10n.tripsEmptyState,
-                style: TextStyle(color: context.muted))
+            Text(l10n.tripsEmptyState, style: TextStyle(color: context.muted))
           else if (trips.isEmpty)
-            Text(l10n.noTripsFound,
-                style: TextStyle(color: context.muted))
+            Text(l10n.noTripsFound, style: TextStyle(color: context.muted))
           else ...[
-            for (final t
-                in trips.skip(_page * _perPage).take(_perPage))
+            for (final t in trips.skip(_page * _perPage).take(_perPage))
               _tripTile(t),
             if (_pageCount > 1) ...[
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                children: <Widget>[
                   OutlinedButton(
-                    onPressed: _page > 0
-                        ? () => setState(() => _page--)
-                        : null,
+                    onPressed: _page > 0 ? () => setState(() => _page--) : null,
                     child: const Text('‹'),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       l10n.pageOf(_page + 1, _pageCount),
-                      style: TextStyle(
-                          color: context.muted, fontSize: 13),
+                      style: TextStyle(color: context.muted, fontSize: 13),
                     ),
                   ),
                   OutlinedButton(
@@ -502,22 +518,21 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                 spacing: 12,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
+                children: <Widget>[
                   Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.goToPage,
-                          style: TextStyle(
-                              color: context.muted,
-                              fontSize: 12)),
+                    children: <Widget>[
+                      Text(
+                        l10n.goToPage,
+                        style: TextStyle(color: context.muted, fontSize: 12),
+                      ),
                       const SizedBox(width: 6),
                       SizedBox(
                         width: 56,
                         child: TextField(
                           controller: _pageCtl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              isDense: true),
+                          decoration: const InputDecoration(isDense: true),
                           onSubmitted: (_) => _jumpToPage(),
                         ),
                       ),
@@ -528,16 +543,17 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                       ),
                     ],
                   ),
-                  Text(l10n.orWord,
-                      style: TextStyle(
-                          color: context.muted, fontSize: 12)),
+                  Text(
+                    l10n.orWord,
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.goToTime,
-                          style: TextStyle(
-                              color: context.muted,
-                              fontSize: 12)),
+                    children: <Widget>[
+                      Text(
+                        l10n.goToTime,
+                        style: TextStyle(color: context.muted, fontSize: 12),
+                      ),
                       const SizedBox(width: 6),
                       SizedBox(
                         width: 76,
@@ -545,7 +561,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                           controller: _timeCtl,
                           keyboardType: TextInputType.datetime,
                           decoration: const InputDecoration(
-                              hintText: 'HH:MM', isDense: true),
+                            hintText: 'HH:MM',
+                            isDense: true,
+                          ),
                           onSubmitted: (_) => _jumpToTime(),
                         ),
                       ),
@@ -566,12 +584,12 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
                 onPressed: _selectedTripId == null
                     ? null
                     : () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TripDetailsScreen(
-                                tripId: _selectedTripId!),
-                          ),
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              TripDetailsScreen(tripId: _selectedTripId!),
                         ),
+                      ),
                 child: Text(l10n.openTrip),
               ),
             ),
@@ -587,8 +605,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
         '${trip['start'] ?? trip['departure_time'] ?? trip['departure'] ?? ''}';
     final end =
         '${trip['end'] ?? trip['arrival_time'] ?? trip['arrival'] ?? ''}';
-    final headsign =
-        '${trip['headsign'] ?? trip['trip_headsign'] ?? ''}';
+    final headsign = '${trip['headsign'] ?? trip['trip_headsign'] ?? ''}';
     final selected = _selectedTripId == tripId && tripId.isNotEmpty;
     bool moving = false;
     if (start.length >= 5 && end.length >= 5) {
@@ -613,8 +630,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
           ? BoxDecoration(
               color: context.green.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(18),
-              border:
-                  Border.all(color: context.green, width: 1.5),
+              border: Border.all(color: context.green, width: 1.5),
             )
           : null,
       child: AppCard(
@@ -623,11 +639,9 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
             ? null
             : () => setState(() => _selectedTripId = tripId),
         child: Row(
-          children: [
+          children: <Widget>[
             Icon(
-              selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
               color: selected ? context.green : context.muted,
               size: 20,
             ),
@@ -637,33 +651,35 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Text(
                     '${start.length >= 5 ? start.substring(0, 5) : start}'
                     '${end.isNotEmpty ? ' → ${end.substring(0, 5)}' : ''}',
                     style: TextStyle(
-                        color: context.ink,
-                        fontWeight: FontWeight.w700),
+                      color: context.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   if (headsign.isNotEmpty)
-                    Text(headsign,
-                        style: TextStyle(
-                            color: context.muted, fontSize: 13)),
+                    Text(
+                      headsign,
+                      style: TextStyle(color: context.muted, fontSize: 13),
+                    ),
                   if (moving)
                     Container(
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color:
-                            context.green.withValues(alpha: 0.15),
+                        color: context.green.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                          context.l10n.movingPerSchedule,
-                          style: TextStyle(
-                              color: context.green,
-                              fontSize: 11)),
+                        context.l10n.movingPerSchedule,
+                        style: TextStyle(color: context.green, fontSize: 11),
+                      ),
                     ),
                 ],
               ),

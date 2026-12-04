@@ -25,8 +25,9 @@ class ActvRealtime {
   }
 
   static Future<dynamic> rawGet(String path, {Duration? timeout}) async {
-    final res =
-        await _client.get(Uri.parse('$_base$path')).timeout(timeout ?? const Duration(seconds: 10));
+    final res = await _client
+        .get(Uri.parse('$_base$path'))
+        .timeout(timeout ?? const Duration(seconds: 10));
     if (res.statusCode != 200) {
       throw ActvRealtimeException('HTTP ${res.statusCode}');
     }
@@ -38,22 +39,27 @@ class ActvRealtime {
   /// `latitude`, `longitude`, `lines` ([{alias, tags, ...}]).
   static Future<List<Map<String, dynamic>>> stopsCatalog() async {
     final data = await rawGet('/page/stops');
-    return [
+    return ([
       for (final s in (data as List? ?? []))
-        if (s is Map) Map<String, dynamic>.from(s)
-    ];
+        if (s is Map) Map<String, dynamic>.from(s),
+    ]) as List<Map<String, dynamic>>;
   }
 
   /// Realtime passages for a merged station id ("4824-4825").
   /// Returns null on network error (distinguishes "no data" from "error").
-  static Future<List<Map<String, dynamic>>?> passages(String stationId,
-      {Duration timeout = const Duration(milliseconds: 2500)}) async {
+  static Future<List<Map<String, dynamic>>?> passages(
+    String stationId, {
+    Duration timeout = const Duration(milliseconds: 2500),
+  }) async {
     try {
-      final data = await rawGet('/passages/$stationId-web-aut', timeout: timeout);
-      return [
+      final data = await rawGet(
+        '/passages/$stationId-web-aut',
+        timeout: timeout,
+      );
+      return ([
         for (final p in (data as List? ?? []))
-          if (p is Map) Map<String, dynamic>.from(p)
-      ];
+          if (p is Map) Map<String, dynamic>.from(p),
+      ]) as List<Map<String, dynamic>>?;
     } catch (_) {
       return null;
     }

@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 /// Port of the web app's `utils.js`.
@@ -7,7 +8,8 @@ import 'package:flutter/material.dart';
 int timeToSec(String? t) {
   if (t == null || t.isEmpty) return 0;
   final p = t.split(':');
-  final sec = (int.tryParse(p[0]) ?? 0) * 3600 +
+  final sec =
+      (int.tryParse(p[0]) ?? 0) * 3600 +
       (int.tryParse(p.length > 1 ? p[1] : '0') ?? 0) * 60 +
       (p.length > 2 ? (int.tryParse(p[2]) ?? 0) : 0);
   return sec % 86400;
@@ -28,8 +30,12 @@ double getDist(double lat1, double lon1, double lat2, double lon2) {
   const r = 6371e3;
   final dLat = (lat2 - lat1) * pi / 180;
   final dLon = (lon2 - lon1) * pi / 180;
-  final a = sin(dLat / 2) * sin(dLat / 2) +
-      cos(lat1 * pi / 180) * cos(lat2 * pi / 180) * sin(dLon / 2) * sin(dLon / 2);
+  final a =
+      sin(dLat / 2) * sin(dLat / 2) +
+      cos(lat1 * pi / 180) *
+          cos(lat2 * pi / 180) *
+          sin(dLon / 2) *
+          sin(dLon / 2);
   return r * 2 * atan2(sqrt(a), sqrt(1 - a));
 }
 
@@ -50,9 +56,20 @@ int? parseRealTime(String? rtStr, [DateTime? now]) {
 
 /// 14 deterministic line colors, same palette as `liveBusMap.js`.
 const busColors = [
-  '#FF5722', '#2196F3', '#4CAF50', '#9C27B0', '#FF9800', '#00BCD4',
-  '#E91E63', '#3F51B5', '#8BC34A', '#FFC107', '#795548', '#607D8B',
-  '#F44336', '#009688',
+  '#FF5722',
+  '#2196F3',
+  '#4CAF50',
+  '#9C27B0',
+  '#FF9800',
+  '#00BCD4',
+  '#E91E63',
+  '#3F51B5',
+  '#8BC34A',
+  '#FFC107',
+  '#795548',
+  '#607D8B',
+  '#F44336',
+  '#009688',
 ];
 
 Color deterministicColor(String name, {bool colored = true}) {

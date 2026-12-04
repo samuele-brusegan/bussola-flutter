@@ -16,11 +16,13 @@ class DelayService {
   static Future<List<Map<String, dynamic>>> history() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
-    if (raw == null) return [];
+    if (raw == null) return ([]) as List<Map<String, dynamic>>;
     try {
-      return [for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e)];
+      return ([
+        for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e),
+      ]) as List<Map<String, dynamic>>;
     } catch (_) {
-      return [];
+      return ([]) as List<Map<String, dynamic>>;
     }
   }
 
@@ -33,7 +35,7 @@ class DelayService {
   }) async {
     if (line.isEmpty) return;
     final list = await history();
-    list.add({
+    list.add(<String, dynamic>{
       'line': line,
       'destination': destination,
       'stop': stop,
@@ -42,8 +44,9 @@ class DelayService {
       'timestamp': DateTime.now().millisecondsSinceEpoch,
       'hour': DateTime.now().hour,
     });
-    final trimmed =
-        list.length > _max ? list.sublist(list.length - _max) : list;
+    final trimmed = list.length > _max
+        ? list.sublist(list.length - _max)
+        : list;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(trimmed));
   }
@@ -64,7 +67,10 @@ class DelayService {
   /// Records delays from realtime passages — port of
   /// `recordPassageDelays` (only `real:true`, delay ≥ 1 min).
   static Future<void> recordPassages(
-      List<Passage> passages, String stopId, String stopName) async {
+    List<Passage> passages,
+    String stopId,
+    String stopName,
+  ) async {
     for (final p in passages) {
       if (!p.real) continue;
       final delay = parseDelayMinutes(p.time);

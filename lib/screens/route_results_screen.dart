@@ -41,8 +41,9 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
   Object? _error;
   bool _returnTab = false;
   bool _comparing = false;
-  final Set<int> _compareSelection = {};
-  Map<String, Map<String, dynamic>> _vehicleByTrip = {};
+  final Set<int> _compareSelection = <int>{};
+  Map<String, Map<String, dynamic>> _vehicleByTrip =
+      <String, Map<String, dynamic>>{};
 
   @override
   void initState() {
@@ -56,13 +57,18 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
 
   String _apiValue(Map<String, dynamic> p) =>
       p['type'] == 'stop' && p['id'] != null
-          ? '${p['id']}'.split('-').first
-          : '${p['lat']},${p['lng']}';
+      ? '${p['id']}'.split('-').first
+      : '${p['lat']},${p['lng']}';
 
   Future<List<PlannedRoute>?> _plan(
-      String from, String to, String date, String time,
-      {String? fromService, String? toService}) async {
-    final res = await ApiClient.get('/api/plan-route', {
+    String from,
+    String to,
+    String date,
+    String time, {
+    String? fromService,
+    String? toService,
+  }) async {
+    final res = await ApiClient.get('/api/plan-route', <String, String>{
       'from': from,
       'to': to,
       'date': date,
@@ -72,13 +78,12 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       if (toService == 'navigation') 'to_service': 'navigation',
     });
     if (res is Map && res['success'] == true) {
-      return [
+      return ([
         for (final r in (res['routes'] as List? ?? []))
-          PlannedRoute.fromJson(r)
-      ];
+          PlannedRoute.fromJson(r),
+      ]) as List<PlannedRoute>?;
     }
-    throw ApiException(
-        res is Map ? '${res['error'] ?? 'Errore'}' : 'Errore');
+    throw ApiException(res is Map ? '${res['error'] ?? 'Errore'}' : 'Errore');
   }
 
   Future<void> _load() async {
@@ -94,7 +99,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       );
       if (!mounted) return;
       setState(() => _routes = routes);
-      _enrichRealtime(routes ?? []);
+      _enrichRealtime((routes ?? []) as List<PlannedRoute>);
       Storage.setJson(Storage.routeResultsCache, {
         'routes': [for (final r in routes ?? []) r.raw],
         'ts': DateTime.now().millisecondsSinceEpoch,
@@ -116,7 +121,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       );
       if (!mounted) return;
       setState(() => _returnRoutes = routes);
-      _enrichRealtime(routes ?? []);
+      _enrichRealtime((routes ?? []) as List<PlannedRoute>);
     } catch (_) {}
   }
 
@@ -130,8 +135,10 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
     if (ids.isEmpty) return;
     for (final service in ['automobilistico', 'navigation']) {
       try {
-        final res = await ApiClient.get('/api/realtime/vehicles',
-            {'service': service, 'tripIds': ids.join(',')});
+        final res = await ApiClient.get(
+          '/api/realtime/vehicles',
+          <String, String>{'service': service, 'tripIds': ids.join(',')},
+        );
         if (!mounted) return;
         final map = <String, Map<String, dynamic>>{..._vehicleByTrip};
         for (final v in ((res as Map)['vehicles'] as List? ?? [])) {
@@ -150,8 +157,13 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
     final parts = r.departureTime.split(':');
     if (parts.length < 2) return '';
     final now = DateTime.now();
-    var dep = DateTime(now.year, now.month, now.day,
-        int.tryParse(parts[0]) ?? 0, int.tryParse(parts[1]) ?? 0);
+    var dep = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      int.tryParse(parts[0]) ?? 0,
+      int.tryParse(parts[1]) ?? 0,
+    );
     if (widget.date.day == now.day && dep.isBefore(now)) {
       dep = dep.add(const Duration(days: 1));
     }
@@ -160,8 +172,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
     return context.l10n.minFromNow(diff);
   }
 
-  List<PlannedRoute>? get _current =>
-      _returnTab ? _returnRoutes : _routes;
+  List<PlannedRoute>? get _current => _returnTab ? _returnRoutes : _routes;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +182,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: CustomScrollView(
-          slivers: [
+          slivers: <Widget>[
             SliverToBoxAdapter(
               child: AppHeader(
                 showBack: true,
@@ -185,32 +196,28 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: Row(
-                    children: [
+                    children: <Widget>[
                       for (final (v, label) in [
                         (false, context.l10n.outbound),
                         (true, context.l10n.returnTab),
                       ])
                         Expanded(
                           child: GestureDetector(
-                            onTap: () =>
-                                setState(() => _returnTab = v),
+                            onTap: () => setState(() => _returnTab = v),
                             child: AnimatedContainer(
-                              duration:
-                                  const Duration(milliseconds: 150),
-                              margin: EdgeInsets.only(
-                                  right: v ? 0 : 8),
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 10),
+                              duration: const Duration(milliseconds: 150),
+                              margin: EdgeInsets.only(right: v ? 0 : 8),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
                                 color: _returnTab == v
                                     ? context.blue
                                     : context.surface,
-                                borderRadius:
-                                    BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                    color: _returnTab == v
-                                        ? context.blue
-                                        : context.border),
+                                  color: _returnTab == v
+                                      ? context.blue
+                                      : context.border,
+                                ),
                               ),
                               child: Center(
                                 child: Text(
@@ -236,8 +243,8 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
               )
             else if (routes == null)
               SliverFillRemaining(
-                  child: LoadingView(
-                      message: context.l10n.searchingRoutes))
+                child: LoadingView(message: context.l10n.searchingRoutes),
+              )
             else if (routes.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -246,9 +253,8 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                     padding: const EdgeInsets.all(32),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.block,
-                            size: 44, color: context.muted),
+                      children: <Widget>[
+                        Icon(Icons.block, size: 44, color: context.muted),
                         const SizedBox(height: 12),
                         Text(
                           context.l10n.noRouteFound,
@@ -286,8 +292,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                             ? _compareSelection.remove(i)
                             : _compareSelection.add(i);
                       }),
-                      onDetails: () =>
-                          _showDetails(routes[i]),
+                      onDetails: () => _showDetails(routes[i]),
                       onSelect: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -310,11 +315,10 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       bottomNavigationBar: routes != null && routes.length > 1
           ? SafeArea(
               child: Padding(
-                padding:
-                    const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: _comparing
                     ? Row(
-                        children: [
+                        children: <Widget>[
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => setState(() {
@@ -328,19 +332,16 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                           Expanded(
                             flex: 2,
                             child: FilledButton(
-                              onPressed:
-                                  _compareSelection.length >= 2
-                                      ? _showCompare
-                                      : null,
-                              child: Text(context.l10n
-                                  .compareRoutes),
+                              onPressed: _compareSelection.length >= 2
+                                  ? _showCompare
+                                  : null,
+                              child: Text(context.l10n.compareRoutes),
                             ),
                           ),
                         ],
                       )
                     : OutlinedButton.icon(
-                        onPressed: () =>
-                            setState(() => _comparing = true),
+                        onPressed: () => setState(() => _comparing = true),
                         icon: const Icon(Icons.compare_arrows),
                         label: Text(context.l10n.compare),
                       ),
@@ -368,8 +369,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
   }
 
   void _showCompare() {
-    final selected =
-        _compareSelection.map((i) => _current![i]).toList();
+    final selected = _compareSelection.map((i) => _current![i]).toList();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -382,49 +382,59 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(ctx.l10n.compareRoutes,
-                  style: TextStyle(
-                      color: ctx.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18)),
+            children: <Widget>[
+              Text(
+                ctx.l10n.compareRoutes,
+                style: TextStyle(
+                  color: ctx.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
               const SizedBox(height: 14),
               for (var i = 0; i < selected.length; i++) ...[
-                Text(ctx.l10n.solutionN(_compareSelection.elementAt(i) + 1),
-                    style: TextStyle(
-                        color: ctx.muted,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12)),
+                Text(
+                  ctx.l10n.solutionN(_compareSelection.elementAt(i) + 1),
+                  style: TextStyle(
+                    color: ctx.muted,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 RouteTimeline(route: selected[i], short: _short),
                 const SizedBox(height: 16),
               ],
               AppCard(
                 child: Column(
-                  children: [
+                  children: <Widget>[
                     for (final r in selected)
                       Padding(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
-                          children: [
+                          children: <Widget>[
                             Expanded(
                               child: Text(
                                 '${_short(r.departureTime)} → ${_short(r.arrivalTime)}',
                                 style: TextStyle(
-                                    color: ctx.ink,
-                                    fontWeight: FontWeight.w600),
+                                  color: ctx.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                            Text('${r.duration} min',
-                                style:
-                                    TextStyle(color: ctx.ink)),
+                            Text(
+                              '${r.duration} min',
+                              style: TextStyle(color: ctx.ink),
+                            ),
                             const SizedBox(width: 12),
                             Text(
                               ctx.l10n.transfersCount(
-                                  r.legs.where((l) => l.type != 'walking').length - 1),
-                              style: TextStyle(
-                                  color: ctx.muted, fontSize: 13),
+                                r.legs
+                                        .where((l) => l.type != 'walking')
+                                        .length -
+                                    1,
+                              ),
+                              style: TextStyle(color: ctx.muted, fontSize: 13),
                             ),
                           ],
                         ),
@@ -444,20 +454,20 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
 class RouteTimeline extends StatelessWidget {
   final PlannedRoute route;
   final String Function(String) short;
-  const RouteTimeline(
-      {super.key, required this.route, required this.short});
+  const RouteTimeline({super.key, required this.route, required this.short});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      children: <Widget>[
         Text(
           '${short(route.departureTime)} → ${short(route.arrivalTime)} · ${route.duration} min',
           style: TextStyle(
-              color: context.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 17),
+            color: context.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < route.legs.length; i++)
@@ -475,8 +485,11 @@ class _TimelineLeg extends StatelessWidget {
   final RouteLeg leg;
   final bool isLast;
   final String Function(String) short;
-  const _TimelineLeg(
-      {required this.leg, required this.isLast, required this.short});
+  const _TimelineLeg({
+    required this.leg,
+    required this.isLast,
+    required this.short,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -487,9 +500,9 @@ class _TimelineLeg extends StatelessWidget {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: <Widget>[
           Column(
-            children: [
+            children: <Widget>[
               Container(
                 width: 12,
                 height: 12,
@@ -497,12 +510,10 @@ class _TimelineLeg extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border:
-                      Border.all(color: context.surface, width: 2),
+                  border: Border.all(color: context.surface, width: 2),
                 ),
               ),
-              if (!isLast)
-                Expanded(child: Container(width: 3, color: color)),
+              if (!isLast) Expanded(child: Container(width: 3, color: color)),
             ],
           ),
           const SizedBox(width: 12),
@@ -511,12 +522,15 @@ class _TimelineLeg extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Row(
-                    children: [
+                    children: <Widget>[
                       if (walking)
-                        Icon(Icons.directions_walk,
-                            color: context.muted, size: 20)
+                        Icon(
+                          Icons.directions_walk,
+                          color: context.muted,
+                          size: 20,
+                        )
                       else
                         LineBadge(
                           label: leg.line.isEmpty ? '?' : leg.line,
@@ -529,9 +543,10 @@ class _TimelineLeg extends StatelessWidget {
                               ? '${context.l10n.walk}${distance != null ? ' ${context.l10n.walkFor(distance)}' : ''}${leg.raw['duration'] != null ? ' (${leg.raw['duration']} min)' : ''}'
                               : '${leg.headsign.isEmpty ? leg.toName : leg.headsign}${stopsCount != null ? context.l10n.stopsCount(int.tryParse('$stopsCount') ?? 0) : ''}',
                           style: TextStyle(
-                              color: context.ink,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14),
+                            color: context.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ],
@@ -539,8 +554,7 @@ class _TimelineLeg extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${leg.fromName}  ${short(leg.departure)} → ${leg.toName}  ${short(leg.arrival)}',
-                    style: TextStyle(
-                        color: context.muted, fontSize: 13),
+                    style: TextStyle(color: context.muted, fontSize: 13),
                   ),
                 ],
               ),
@@ -579,26 +593,22 @@ class _RouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final transitLegs =
-        route.legs.where((l) => l.type != 'walking').toList();
-    final transfers =
-        transitLegs.isEmpty ? 0 : transitLegs.length - 1;
+    final transitLegs = route.legs.where((l) => l.type != 'walking').toList();
+    final transfers = transitLegs.isEmpty ? 0 : transitLegs.length - 1;
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       onTap: comparing ? onCompareToggle : onSelect,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               if (comparing)
                 Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: Icon(
-                    selected
-                        ? Icons.check_circle
-                        : Icons.circle_outlined,
+                    selected ? Icons.check_circle : Icons.circle_outlined,
                     color: selected ? context.green : context.muted,
                   ),
                 ),
@@ -615,7 +625,7 @@ class _RouteCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(
-            children: [
+            children: <Widget>[
               Text(
                 short(route.departureTime),
                 style: TextStyle(
@@ -625,10 +635,12 @@ class _RouteCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.arrow_forward,
-                    size: 18, color: context.muted),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(
+                  Icons.arrow_forward,
+                  size: 18,
+                  color: context.muted,
+                ),
               ),
               Text(
                 short(route.arrivalTime),
@@ -641,16 +653,16 @@ class _RouteCard extends StatelessWidget {
               const Spacer(),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
+                children: <Widget>[
                   Text(
                     context.l10n.transfersCount(transfers),
-                    style: TextStyle(
-                        color: context.muted, fontSize: 13),
+                    style: TextStyle(color: context.muted, fontSize: 13),
                   ),
                   if (inMinutes.isNotEmpty)
-                    Text(inMinutes,
-                        style: TextStyle(
-                            color: context.muted, fontSize: 12)),
+                    Text(
+                      inMinutes,
+                      style: TextStyle(color: context.muted, fontSize: 12),
+                    ),
                 ],
               ),
             ],
@@ -661,28 +673,27 @@ class _RouteCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
+              children: <Widget>[
                 for (final leg in route.legs)
                   if (leg.type == 'walking')
-                    Icon(Icons.directions_walk,
-                        size: 20, color: context.muted)
+                    Icon(Icons.directions_walk, size: 20, color: context.muted)
                   else
                     Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
+                      children: <Widget>[
                         LineBadge(
-                          label:
-                              leg.line.isEmpty ? '?' : leg.line,
+                          label: leg.line.isEmpty ? '?' : leg.line,
                           color: leg.color,
                         ),
-                        if (vehicleByTrip[leg.tripId]
-                                ?['vehicle_position'] !=
+                        if (vehicleByTrip[leg.tripId]?['vehicle_position'] !=
                             null)
                           Padding(
-                            padding:
-                                const EdgeInsets.only(left: 4),
-                            child: Icon(Icons.gps_fixed,
-                                size: 12, color: context.green),
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Icon(
+                              Icons.gps_fixed,
+                              size: 12,
+                              color: context.green,
+                            ),
                           ),
                       ],
                     ),
@@ -692,7 +703,7 @@ class _RouteCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
-            children: [
+            children: <Widget>[
               TextButton(
                 onPressed: onDetails,
                 child: Text(context.l10n.details),

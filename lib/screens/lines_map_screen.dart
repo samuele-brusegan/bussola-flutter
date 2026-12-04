@@ -59,16 +59,16 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
     super.dispose();
   }
 
-  List<String> get _queryValues => [
-        ...{
-          for (final v in _query.split(RegExp(r'[,;\n]+')))
-            if (v.trim().isNotEmpty) v.trim()
-        }
-      ];
+  List<String> get _queryValues => <String>[
+    ...{
+      for (final v in _query.split(RegExp(r'[,;\n]+')))
+        if (v.trim().isNotEmpty) v.trim(),
+    },
+  ];
 
-  List<String> get _activeServices => _mode == 'both'
-      ? const ['automobilistico', 'navigation']
-      : [_mode];
+  List<String> get _activeServices =>
+      (_mode == 'both' ? const ['automobilistico', 'navigation'] : [_mode])
+          as List<String>;
 
   /// One request per (service, line) — like `linesMapRequests` in the web app.
   Future<void> _load() async {
@@ -83,14 +83,16 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
       for (final service in _activeServices) {
         final requests = <Map<String, String>>[];
         if (_filterMode == 'trips' && values.isNotEmpty) {
-          requests.add(
-              {'service': service, 'tripIds': values.join(',')});
+          requests.add(<String, String>{
+            'service': service,
+            'tripIds': values.join(','),
+          });
         } else if (_filterMode == 'line' && values.isNotEmpty) {
           for (final line in values) {
-            requests.add({'service': service, 'line': line});
+            requests.add(<String, String>{'service': service, 'line': line});
           }
         } else {
-          requests.add({
+          requests.add(<String, String>{
             'service': service,
             if (!_showStops) 'cache': '1',
             if (_showStops) 'showStops': '1',
@@ -100,7 +102,10 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
           final res = await ApiClient.get('/api/lines-shapes', q);
           if (token != _loadToken || !mounted) return;
           if (res is List) {
-            out.addAll([for (final l in res) LineShape.fromJson(l)]);
+            out.addAll(
+              ([for (final l in res) LineShape.fromJson(l)])
+                  as Iterable<LineShape>,
+            );
           }
         }
       }
@@ -173,16 +178,13 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
     final l10n = context.l10n;
     return Scaffold(
       body: Column(
-        children: [
-          SlimHeader(
-            showBack: true,
-            title: l10n.moreLinesMap,
-          ),
+        children: <Widget>[
+          SlimHeader(showBack: true, title: l10n.moreLinesMap),
           // Toolbar: service switch + filter summary + filters button.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
-              children: [
+              children: <Widget>[
                 ServiceSwitch(mode: _mode, onChanged: _setMode),
                 const SizedBox(width: 10),
                 Expanded(
@@ -190,9 +192,10 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
                     _summary,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        color: context.muted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600),
+                      color: context.muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 TextButton.icon(
@@ -207,8 +210,10 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
                     });
                   },
                   icon: const Icon(Icons.tune, size: 18),
-                  label: Text(l10n.lmFilters +
-                      (_filterCount > 0 ? ' ($_filterCount)' : '')),
+                  label: Text(
+                    l10n.lmFilters +
+                        (_filterCount > 0 ? ' ($_filterCount)' : ''),
+                  ),
                 ),
               ],
             ),
@@ -218,21 +223,21 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
             child: _error != null && (_lines == null || _lines!.isEmpty)
                 ? ErrorView(error: _error!, onRetry: _load)
                 : Stack(
-                    children: [
+                    children: <Widget>[
                       _buildMap(),
                       if (_loading)
                         Container(
                           color: context.surface.withValues(alpha: 0.55),
                           child: const Center(
-                              child: CircularProgressIndicator()),
+                            child: CircularProgressIndicator(),
+                          ),
                         ),
                     ],
                   ),
           ),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: context.surface,
               border: Border(top: BorderSide(color: context.border)),
@@ -240,9 +245,7 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
             child: SafeArea(
               top: false,
               child: Text(
-                _loading
-                    ? l10n.loading
-                    : l10n.pathsOnMap(_lines?.length ?? 0),
+                _loading ? l10n.loading : l10n.pathsOnMap(_lines?.length ?? 0),
                 style: TextStyle(color: context.muted, fontSize: 12),
               ),
             ),
@@ -261,20 +264,22 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Row(
-              children: [
+              children: <Widget>[
                 Expanded(
-                  child: Text(l10n.lmFilters,
-                      style: TextStyle(
-                          color: context.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15)),
+                  child: Text(
+                    l10n.lmFilters,
+                    style: TextStyle(
+                      color: context.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
                 InkWell(
                   onTap: () => setState(() => _filtersOpen = false),
-                  child: Icon(Icons.close,
-                      size: 20, color: context.muted),
+                  child: Icon(Icons.close, size: 20, color: context.muted),
                 ),
               ],
             ),
@@ -284,11 +289,15 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
             DropdownButtonFormField<String>(
               initialValue: _formMode,
               decoration: const InputDecoration(isDense: true),
-              items: [
-                DropdownMenuItem(
-                    value: 'line', child: Text(l10n.lmByLine)),
-                DropdownMenuItem(
-                    value: 'trips', child: Text(l10n.lmByTrip)),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
+                  value: 'line',
+                  child: Text(l10n.lmByLine),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'trips',
+                  child: Text(l10n.lmByTrip),
+                ),
               ],
               onChanged: (v) => setState(() {
                 _formMode = v ?? 'line';
@@ -312,18 +321,14 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(l10n.showStops,
-                  style: TextStyle(color: context.ink)),
+              title: Text(l10n.showStops, style: TextStyle(color: context.ink)),
               value: _formStops,
               onChanged: (v) => setState(() => _formStops = v),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: _resetFilters,
-                  child: Text(l10n.lmReset),
-                ),
+              children: <Widget>[
+                TextButton(onPressed: _resetFilters, child: Text(l10n.lmReset)),
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: _applyFilters,
@@ -340,8 +345,7 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
   Widget _buildMap() {
     final lines = _lines ?? const <LineShape>[];
     final allPoints = <LatLng>[
-      for (final l in lines)
-        ...l.shape.map((p) => LatLng(p.lat, p.lng)),
+      for (final l in lines) ...l.shape.map((p) => LatLng(p.lat, p.lng)),
       for (final l in lines)
         if (l.shape.isEmpty)
           ...l.path
@@ -360,29 +364,28 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
         initialCenter: const LatLng(45.485, 12.245),
         initialZoom: 12,
       ),
-      children: [
+      children: <Widget>[
         TileLayer(
-          urlTemplate:
-              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'it.brusegan.bussola',
         ),
         PolylineLayer(
-          polylines: [
+          polylines: <Polyline<Object>>[
             for (final l in lines)
               if (l.shape.isNotEmpty)
                 Polyline(
-                  points: [
-                    for (final p in l.shape) LatLng(p.lat, p.lng)
+                  points: <LatLng>[
+                    for (final p in l.shape) LatLng(p.lat, p.lng),
                   ],
                   color: l.color,
                   strokeWidth: 4,
                 )
               else if (l.path.length > 1)
                 Polyline(
-                  points: [
+                  points: <LatLng>[
                     for (final s in l.path)
                       if (s.lat != null && s.lng != null)
-                        LatLng(s.lat!, s.lng!)
+                        LatLng(s.lat!, s.lng!),
                   ],
                   color: l.color,
                   strokeWidth: 4,
@@ -391,7 +394,7 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
         ),
         if (_showStops)
           MarkerLayer(
-            markers: [
+            markers: <Marker>[
               for (final l in lines)
                 for (final s in l.path)
                   if (s.lat != null && s.lng != null)
@@ -403,8 +406,7 @@ class _LinesMapScreenState extends State<LinesMapScreen> {
                         decoration: BoxDecoration(
                           color: context.surface,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                              color: l.color, width: 1.6),
+                          border: Border.all(color: l.color, width: 1.6),
                         ),
                       ),
                     ),

@@ -43,50 +43,60 @@ class StrikeCheck {
               name: '${s['description'] ?? ''}'
                   .replaceAll(RegExp(r'\[\d+\]'), '')
                   .trim(),
-            )
+            ),
       ];
       if (stops.isEmpty) return null;
-      final step =
-          (stops.length / sampleSize).floor().clamp(1, stops.length);
+      final step = (stops.length / sampleSize).floor().clamp(1, stops.length);
       final sample = <({String id, String name})>[];
-      for (var i = 0;
-          i < stops.length && sample.length < sampleSize;
-          i += step) {
+      for (
+        var i = 0;
+        i < stops.length && sample.length < sampleSize;
+        i += step
+      ) {
         sample.add(stops[i]);
       }
-      final checks = await Future.wait(sample.map((stop) async {
-        try {
-          final results = await Future.wait([
-            ActvRealtime.passages(stop.id,
-                timeout: const Duration(seconds: 3)),
-            ActvRealtime.noticeboard(stop.id),
-          ]);
-          return (
-            stop: stop,
-            hasPassages:
-                results[0] == null ? null : (results[0] as List).isNotEmpty,
-            text: '${results[1] ?? ''}',
-          );
-        } catch (_) {
-          return null;
-        }
-      }));
+      final checks = await Future.wait(
+        (sample.map((stop) async {
+          try {
+            final results = await Future.wait(
+              ([
+                ActvRealtime.passages(
+                  stop.id,
+                  timeout: const Duration(seconds: 3),
+                ),
+                ActvRealtime.noticeboard(stop.id),
+              ]) as Iterable<Future<dynamic>>,
+            );
+
+            return (
+              stop: stop,
+              hasPassages: results[0] == null
+                  ? null
+                  : (results[0] as List).isNotEmpty,
+              text: '${results[1] ?? ''}',
+            );
+          } catch (_) {
+            return null;
+          }
+        })) as Iterable<Future<dynamic>>,
+      );
+
       final valid = checks.whereType().toList();
       final notice = valid
           .map((r) => r.text)
           .firstWhere(
-              (t) =>
-                  RegExp('sciopero', caseSensitive: false).hasMatch(t),
-              orElse: () => '');
-      final noneHasPassages = valid.length == sample.length &&
+            (t) => RegExp('sciopero', caseSensitive: false).hasMatch(t),
+            orElse: () => '',
+          );
+      final noneHasPassages =
+          valid.length == sample.length &&
           valid.every((r) => r.hasPassages == false);
       if (notice.isEmpty && !noneHasPassages) return null;
       return StrikeResult(
         notice: notice,
-        emptyStops: [
+        emptyStops: <({String id, String name})>[
           for (final r in valid)
-            if (r.hasPassages == false)
-              (id: r.stop.id, name: r.stop.name)
+            if (r.hasPassages == false) (id: r.stop.id, name: r.stop.name),
         ],
       );
     } catch (_) {
@@ -124,12 +134,10 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: ctx.surface,
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Row(
-        children: [
-          const Icon(Icons.warning_amber_rounded,
-              color: AppColors.actvRed),
+        children: <Widget>[
+          const Icon(Icons.warning_amber_rounded, color: AppColors.actvRed),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -137,9 +145,10 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
                   ? ctx.l10n.strikeTitle
                   : ctx.l10n.strikePossible,
               style: TextStyle(
-                  color: ctx.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18),
+                color: ctx.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
             ),
           ),
         ],
@@ -148,7 +157,7 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             if (result.notice.isNotEmpty)
               Text(result.notice, style: TextStyle(color: ctx.ink))
             else
@@ -158,8 +167,10 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
               ),
             if (result.emptyStops.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(ctx.l10n.strikeEmptyStops,
-                  style: TextStyle(color: ctx.muted, fontSize: 13)),
+              Text(
+                ctx.l10n.strikeEmptyStops,
+                style: TextStyle(color: ctx.muted, fontSize: 13),
+              ),
               const SizedBox(height: 6),
               for (final s in result.emptyStops)
                 Padding(
@@ -168,33 +179,36 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
                     onTap: () {
                       Navigator.pop(ctx);
                       final g = StopGroup(
-                          name: s.name.isEmpty
-                              ? ctx.l10n.stopDefaultName(s.id)
-                              : s.name,
-                          service: 'automobilistico',
-                          realtime: true)
-                        ..ids.addAll(s.id.split('-'));
+                        name: s.name.isEmpty
+                            ? ctx.l10n.stopDefaultName(s.id)
+                            : s.name,
+                        service: 'automobilistico',
+                        realtime: true,
+                      )..ids.addAll(s.id.split('-'));
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (_) => StopDetailScreen(group: g)),
+                          builder: (_) => StopDetailScreen(group: g),
+                        ),
                       );
                     },
                     child: Row(
-                      children: [
+                      children: <Widget>[
                         Expanded(
                           child: Text(
                             s.name.isEmpty
                                 ? ctx.l10n.stopDefaultName(s.id)
                                 : s.name,
                             style: TextStyle(
-                                color: ctx.blue,
-                                fontWeight: FontWeight.w600),
+                              color: ctx.blue,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        Text('#${s.id}',
-                            style: TextStyle(
-                                color: ctx.muted, fontSize: 12)),
+                        Text(
+                          '#${s.id}',
+                          style: TextStyle(color: ctx.muted, fontSize: 12),
+                        ),
                       ],
                     ),
                   ),
@@ -203,7 +217,7 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
           ],
         ),
       ),
-      actions: [
+      actions: <Widget>[
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
           child: Text(ctx.l10n.gotIt),
@@ -220,8 +234,7 @@ void showStrikeDialog(BuildContext context, StrikeResult result) {
 class HomeStatusBanner extends StatefulWidget {
   final String text;
   final bool success;
-  const HomeStatusBanner(
-      {super.key, required this.text, this.success = false});
+  const HomeStatusBanner({super.key, required this.text, this.success = false});
 
   @override
   State<HomeStatusBanner> createState() => _HomeStatusBannerState();
@@ -248,23 +261,22 @@ class _HomeStatusBannerState extends State<HomeStatusBanner> {
           ? const SizedBox.shrink()
           : AppCard(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
-                children: [
+                children: <Widget>[
                   Icon(
                     widget.success
                         ? Icons.check_circle_outline
                         : Icons.info_outline,
-                    color: widget.success
-                        ? context.green
-                        : context.blue,
+                    color: widget.success ? context.green : context.blue,
                     size: 20,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(widget.text,
-                        style: TextStyle(color: context.ink)),
+                    child: Text(
+                      widget.text,
+                      style: TextStyle(color: context.ink),
+                    ),
                   ),
                 ],
               ),
@@ -321,10 +333,12 @@ class _HomeMapState extends State<HomeMap> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || points.isEmpty) return;
         try {
-          _controller.fitCamera(CameraFit.bounds(
-            bounds: LatLngBounds.fromPoints(points),
-            padding: const EdgeInsets.all(40),
-          ));
+          _controller.fitCamera(
+            CameraFit.bounds(
+              bounds: LatLngBounds.fromPoints((points) as List<LatLng>),
+              padding: const EdgeInsets.all(40),
+            ),
+          );
         } catch (_) {}
       });
     }
@@ -363,7 +377,7 @@ class _HomeMapState extends State<HomeMap> {
       child: SizedBox(
         height: widget.height,
         child: Stack(
-          children: [
+          children: <Widget>[
             FlutterMap(
               mapController: _controller,
               options: MapOptions(
@@ -376,10 +390,9 @@ class _HomeMapState extends State<HomeMap> {
                   }
                 },
               ),
-              children: [
+              children: <Widget>[
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'it.brusegan.bussola',
                 ),
                 MarkerLayer(markers: markers),
@@ -424,8 +437,7 @@ class _HomeMapState extends State<HomeMap> {
 
   Marker _stopMarker(StopGroup g, bool near, double r) {
     final d = (r + (near ? 1 : 0)) * 2;
-    final color =
-        near ? const Color(0xFFE60000) : const Color(0xFF0078A8);
+    final color = near ? const Color(0xFFE60000) : const Color(0xFF0078A8);
     return Marker(
       point: LatLng(g.lat!, g.lon!),
       width: d + 8,
@@ -492,21 +504,30 @@ class _MapPopup extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Text.rich(
             TextSpan(
               style: TextStyle(color: context.ink),
-              children: [
+              children: <InlineSpan>[
                 TextSpan(
-                    text: context.l10n.mapStationLabel,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                  text: context.l10n.mapStationLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 TextSpan(text: group.name),
               ],
             ),
           ),
           if (userPos != null)
             Text(
-              context.l10n.mapDistance((StopsService.distanceTo(group, userPos!.latitude, userPos!.longitude) / 1000).toStringAsFixed(2)),
+              context.l10n.mapDistance(
+                (StopsService.distanceTo(
+                          group,
+                          userPos!.latitude,
+                          userPos!.longitude,
+                        ) /
+                        1000)
+                    .toStringAsFixed(2),
+              ),
               style: TextStyle(color: context.muted, fontSize: 12),
             ),
           const SizedBox(height: 6),
@@ -585,7 +606,7 @@ class JourneyResumeCard extends StatelessWidget {
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             SectionLabel(context.l10n.journeySection),
             const SizedBox(height: 6),
             Text(
@@ -598,7 +619,7 @@ class JourneyResumeCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Row(
-              children: [
+              children: <Widget>[
                 Expanded(
                   child: FilledButton(
                     onPressed: onResume,
@@ -637,12 +658,21 @@ Future<void> resumeJourney(
   Map<String, dynamic> destination,
 ) async {
   final now = DateTime.now();
-  final rounded = DateTime(now.year, now.month, now.day, now.hour,
-      ((now.minute + 4) ~/ 5) * 5);
-  await Storage.setString(Storage.routeDepartureDate,
-      '${rounded.year}-${rounded.month.toString().padLeft(2, '0')}-${rounded.day.toString().padLeft(2, '0')}');
-  await Storage.setString(Storage.routeDepartureTime,
-      '${rounded.hour.toString().padLeft(2, '0')}:${rounded.minute.toString().padLeft(2, '0')}');
+  final rounded = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    now.hour,
+    ((now.minute + 4) ~/ 5) * 5,
+  );
+  await Storage.setString(
+    Storage.routeDepartureDate,
+    '${rounded.year}-${rounded.month.toString().padLeft(2, '0')}-${rounded.day.toString().padLeft(2, '0')}',
+  );
+  await Storage.setString(
+    Storage.routeDepartureTime,
+    '${rounded.hour.toString().padLeft(2, '0')}:${rounded.minute.toString().padLeft(2, '0')}',
+  );
   if (!context.mounted) return;
   Navigator.push(
     context,
@@ -670,13 +700,19 @@ class HomeTourStep {
 /// Spotlight tour (`ACTVTour`): highlights each keyed section in order.
 class HomeTour {
   static Future<void> run(
-      BuildContext context, List<HomeTourStep> steps,
-      {required VoidCallback onDone}) {
+    BuildContext context,
+    List<HomeTourStep> steps, {
+    required VoidCallback onDone,
+  }) {
     return _show(context, steps, 0, onDone);
   }
 
-  static Future<void> _show(BuildContext context,
-      List<HomeTourStep> steps, int index, VoidCallback onDone) async {
+  static Future<void> _show(
+    BuildContext context,
+    List<HomeTourStep> steps,
+    int index,
+    VoidCallback onDone,
+  ) async {
     if (index >= steps.length) {
       onDone();
       return;
@@ -686,8 +722,11 @@ class HomeTour {
     if (ctx == null) {
       return _show(context, steps, index + 1, onDone);
     }
-    await Scrollable.ensureVisible(ctx,
-        duration: const Duration(milliseconds: 350), alignment: 0.3);
+    await Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      alignment: 0.3,
+    );
     if (!context.mounted) return;
     final box = ctx.findRenderObject() as RenderBox;
     final rect = box.localToGlobal(Offset.zero) & box.size;
@@ -733,15 +772,14 @@ class _TourOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = rect.bottom + 12;
-    final bottomSpace =
-        MediaQuery.of(context).size.height - rect.top + 12;
+    final bottomSpace = MediaQuery.of(context).size.height - rect.top + 12;
     final showBelow = top + 180 < MediaQuery.of(context).size.height;
     return Material(
       color: Colors.black54,
       child: GestureDetector(
         onTap: onSkip,
         child: Stack(
-          children: [
+          children: <Widget>[
             Positioned.fromRect(
               rect: rect.inflate(6),
               child: IgnorePointer(
@@ -765,7 +803,7 @@ class _TourOverlay extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       Text(
                         title,
                         style: TextStyle(
@@ -778,7 +816,7 @@ class _TourOverlay extends StatelessWidget {
                       Text(text, style: TextStyle(color: context.muted)),
                       const SizedBox(height: 12),
                       Row(
-                        children: [
+                        children: <Widget>[
                           TextButton(
                             onPressed: onSkip,
                             child: Text(context.l10n.coachSkip),
@@ -789,7 +827,11 @@ class _TourOverlay extends StatelessWidget {
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 40),
                             ),
-                            child: Text(isLast ? context.l10n.coachDone : context.l10n.coachNext),
+                            child: Text(
+                              isLast
+                                  ? context.l10n.coachDone
+                                  : context.l10n.coachNext,
+                            ),
                           ),
                         ],
                       ),
@@ -817,22 +859,23 @@ class HomeFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = TextStyle(color: context.muted, fontSize: 12);
     final link = TextStyle(
-        color: context.blue,
-        fontSize: 12,
-        decoration: TextDecoration.underline);
+      color: context.blue,
+      fontSize: 12,
+      decoration: TextDecoration.underline,
+    );
 
     InlineSpan author(String name, String url) => WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: GestureDetector(
-            onTap: () => launchUrl(Uri.parse(url)),
-            child: Text(name, style: link),
-          ),
-        );
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: GestureDetector(
+        onTap: () => launchUrl(Uri.parse(url)),
+        child: Text(name, style: link),
+      ),
+    );
 
     final ghLink = GestureDetector(
-      onTap: () => launchUrl(
-          Uri.parse('https://github.com/samuele-brusegan/actv-live')),
+      onTap: () =>
+          launchUrl(Uri.parse('https://github.com/samuele-brusegan/actv-live')),
       child: Text('GitHub', style: link),
     );
     final creditsLink = GestureDetector(
@@ -845,23 +888,33 @@ class HomeFooter extends StatelessWidget {
 
     if (compact) {
       return Column(
-        children: [
+        children: <Widget>[
           Text.rich(
-            TextSpan(style: style, children: [
-              TextSpan(
-                  text: context.l10n.footerAppBy),
-              author('Samuele Brusegan',
-                  'https://github.com/samuele-brusegan'),
-              TextSpan(text: context.l10n.footerAnd),
-              author('Andrea Davanzo',
-                  'https://github.com/andreadavanzo09-bit'),
-            ]),
+            TextSpan(
+              style: style,
+              children: <InlineSpan>[
+                TextSpan(text: context.l10n.footerAppBy),
+                author(
+                  'Samuele Brusegan',
+                  'https://github.com/samuele-brusegan',
+                ),
+                TextSpan(text: context.l10n.footerAnd),
+                author(
+                  'Andrea Davanzo',
+                  'https://github.com/andreadavanzo09-bit',
+                ),
+              ],
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [ghLink, Text(' · ', style: style), creditsLink],
+            children: <Widget>[
+              ghLink,
+              Text(' · ', style: style),
+              creditsLink,
+            ],
           ),
           const SizedBox(height: 4),
           Text(
@@ -874,30 +927,44 @@ class HomeFooter extends StatelessWidget {
     }
 
     return Column(
-      children: [
-        Text('MIT License (2025–2026)',
-            style: style, textAlign: TextAlign.center),
+      children: <Widget>[
+        Text(
+          'MIT License (2025–2026)',
+          style: style,
+          textAlign: TextAlign.center,
+        ),
         Divider(color: context.border, height: 24),
         Text.rich(
-          TextSpan(style: style, children: [
-            TextSpan(text: context.l10n.footerDevBy),
-            author('Samuele Brusegan',
-                'https://github.com/samuele-brusegan'),
-          ]),
+          TextSpan(
+            style: style,
+            children: <InlineSpan>[
+              TextSpan(text: context.l10n.footerDevBy),
+              author('Samuele Brusegan', 'https://github.com/samuele-brusegan'),
+            ],
+          ),
           textAlign: TextAlign.center,
         ),
         Text.rich(
-          TextSpan(style: style, children: [
-            TextSpan(text: context.l10n.footerDesignBy),
-            author('Andrea Davanzo',
-                'https://github.com/andreadavanzo09-bit'),
-          ]),
+          TextSpan(
+            style: style,
+            children: <InlineSpan>[
+              TextSpan(text: context.l10n.footerDesignBy),
+              author(
+                'Andrea Davanzo',
+                'https://github.com/andreadavanzo09-bit',
+              ),
+            ],
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [ghLink, Text(' · ', style: style), creditsLink],
+          children: <Widget>[
+            ghLink,
+            Text(' · ', style: style),
+            creditsLink,
+          ],
         ),
         const SizedBox(height: 8),
         Text(

@@ -14,7 +14,7 @@ class CreditsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
@@ -25,19 +25,29 @@ class CreditsScreen extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _card(context, context.l10n.mapsCredit, [
-                  _link(context, 'OpenStreetMap contributors',
-                      'https://www.openstreetmap.org/copyright',
-                      context.l10n.mapDataOdbL),
-                  _link(context, 'Nominatim',
-                      'https://nominatim.org/', context.l10n.geocodingNote),
+              delegate: SliverChildListDelegate(<Widget>[
+                _card(context, context.l10n.mapsCredit, <Widget>[
+                  _link(
+                    context,
+                    'OpenStreetMap contributors',
+                    'https://www.openstreetmap.org/copyright',
+                    context.l10n.mapDataOdbL,
+                  ),
+                  _link(
+                    context,
+                    'Nominatim',
+                    'https://nominatim.org/',
+                    context.l10n.geocodingNote,
+                  ),
                 ]),
                 const SizedBox(height: 16),
-                _card(context, context.l10n.transitData, [
-                  _link(context, 'ACTV open data',
-                      'https://actv.avmspa.it/',
-                      context.l10n.transitDataNote),
+                _card(context, context.l10n.transitData, <Widget>[
+                  _link(
+                    context,
+                    'ACTV open data',
+                    'https://actv.avmspa.it/',
+                    context.l10n.transitDataNote,
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
@@ -47,7 +57,7 @@ class CreditsScreen extends StatelessWidget {
                   ),
                 ]),
                 const SizedBox(height: 16),
-                _card(context, context.l10n.openSourceLibs, [
+                _card(context, context.l10n.openSourceLibs, <Widget>[
                   _lib(context, 'Flutter', 'BSD-3-Clause'),
                   _lib(context, 'flutter_map', 'BSD-3-Clause'),
                   _lib(context, 'OpenStreetMap tiles', '© OSM contributors'),
@@ -59,24 +69,26 @@ class CreditsScreen extends StatelessWidget {
                   _lib(context, 'intl', 'BSD-3-Clause'),
                 ]),
                 const SizedBox(height: 16),
-                _card(context, context.l10n.project, [
+                _card(context, context.l10n.project, <Widget>[
                   Text.rich(
                     TextSpan(
                       style: TextStyle(color: context.muted, fontSize: 14),
-                      children: [
-                        TextSpan(
-                            text: context.l10n.creditsReleasedBy),
+                      children: <InlineSpan>[
+                        TextSpan(text: context.l10n.creditsReleasedBy),
                         WidgetSpan(
                           alignment: PlaceholderAlignment.baseline,
                           baseline: TextBaseline.alphabetic,
                           child: GestureDetector(
-                            onTap: () => launchUrl(Uri.parse(
-                                'https://github.com/samuele-brusegan')),
-                            child: Text('Samuele Brusegan',
-                                style: TextStyle(
-                                    color: context.blue,
-                                    decoration:
-                                        TextDecoration.underline)),
+                            onTap: () => launchUrl(
+                              Uri.parse('https://github.com/samuele-brusegan'),
+                            ),
+                            child: Text(
+                              'Samuele Brusegan',
+                              style: TextStyle(
+                                color: context.blue,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
                           ),
                         ),
                         TextSpan(text: context.l10n.creditsDesignBy),
@@ -84,13 +96,18 @@ class CreditsScreen extends StatelessWidget {
                           alignment: PlaceholderAlignment.baseline,
                           baseline: TextBaseline.alphabetic,
                           child: GestureDetector(
-                            onTap: () => launchUrl(Uri.parse(
-                                'https://github.com/andreadavanzo09-bit')),
-                            child: Text('Andrea Davanzo',
-                                style: TextStyle(
-                                    color: context.blue,
-                                    decoration:
-                                        TextDecoration.underline)),
+                            onTap: () => launchUrl(
+                              Uri.parse(
+                                'https://github.com/andreadavanzo09-bit',
+                              ),
+                            ),
+                            child: Text(
+                              'Andrea Davanzo',
+                              style: TextStyle(
+                                color: context.blue,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -109,10 +126,7 @@ class CreditsScreen extends StatelessWidget {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(title),
-          ...children,
-        ],
+        children: <Widget>[SectionTitle(title), ...children],
       ),
     );
   }
@@ -121,7 +135,7 @@ class CreditsScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        children: [
+        children: <Widget>[
           Expanded(
             child: GestureDetector(
               onTap: () => launchUrl(Uri.parse(url)),
@@ -145,14 +159,14 @@ class CreditsScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
-        children: [
+        children: <Widget>[
           Expanded(
-            child: Text(name,
-                style: TextStyle(
-                    color: context.ink, fontWeight: FontWeight.w600)),
+            child: Text(
+              name,
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
+            ),
           ),
-          Text(license,
-              style: TextStyle(color: context.muted, fontSize: 12)),
+          Text(license, style: TextStyle(color: context.muted, fontSize: 12)),
         ],
       ),
     );

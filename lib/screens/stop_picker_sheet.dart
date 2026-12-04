@@ -30,31 +30,35 @@ class RoutePoint {
   });
 
   factory RoutePoint.fromStop(StopGroup g) => RoutePoint(
-        type: 'stop',
-        name: g.name,
-        id: g.idsParam,
-        lat: g.lat,
-        lng: g.lon,
-        service: g.service,
-      );
+    type: 'stop',
+    name: g.name,
+    id: g.idsParam,
+    lat: g.lat,
+    lng: g.lon,
+    service: g.service,
+  );
 
   factory RoutePoint.fromJson(Map<String, dynamic> j) => RoutePoint(
-        type: '${j['type'] ?? 'stop'}',
-        name: '${j['name'] ?? ''}',
-        id: j['id']?.toString(),
-        lat: (j['lat'] is num) ? (j['lat'] as num).toDouble() : double.tryParse('${j['lat']}'),
-        lng: (j['lng'] is num) ? (j['lng'] as num).toDouble() : double.tryParse('${j['lng'] ?? j['lon']}'),
-        service: '${j['service'] ?? 'automobilistico'}',
-      );
+    type: '${j['type'] ?? 'stop'}',
+    name: '${j['name'] ?? ''}',
+    id: j['id']?.toString(),
+    lat: (j['lat'] is num)
+        ? (j['lat'] as num).toDouble()
+        : double.tryParse('${j['lat']}'),
+    lng: (j['lng'] is num)
+        ? (j['lng'] as num).toDouble()
+        : double.tryParse('${j['lng'] ?? j['lon']}'),
+    service: '${j['service'] ?? 'automobilistico'}',
+  );
 
-  Map<String, dynamic> toJson() => {
-        'type': type,
-        'name': name,
-        if (id != null) 'id': id,
-        if (lat != null) 'lat': lat,
-        if (lng != null) 'lng': lng,
-        'service': service,
-      };
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'type': type,
+    'name': name,
+    if (id != null) 'id': id,
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+    'service': service,
+  };
 
   /// `from`/`to` value for `/api/plan-route` (first stop id or "lat,lon").
   /// La API non accetta l'id composto "a-b" dei gruppi: usa `ids[0]` come
@@ -65,8 +69,10 @@ class RoutePoint {
 
 /// Bottom-sheet station selector — port of `/station-selector`:
 /// fuzzy search + Nominatim geocoding + Recenti/Preferite/Tutte sections.
-Future<RoutePoint?> showStationSelector(BuildContext context,
-    {String type = 'destination'}) {
+Future<RoutePoint?> showStationSelector(
+  BuildContext context, {
+  String type = 'destination',
+}) {
   return showModalBottomSheet<RoutePoint>(
     context: context,
     isScrollControlled: true,
@@ -85,10 +91,10 @@ class _StationSelectorSheet extends StatefulWidget {
 
 class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   List<StopGroup>? _groups;
-  Set<String> _favorites = {};
-  List<Map<String, dynamic>> _recent = [];
+  Set<String> _favorites = <String>{};
+  List<Map<String, dynamic>> _recent = <Map<String, dynamic>>[];
   String _query = '';
-  List<Map<String, dynamic>> _geocoded = [];
+  List<Map<String, dynamic>> _geocoded = <Map<String, dynamic>>[];
   Timer? _debounce;
   RoutePoint? _selected;
 
@@ -111,7 +117,7 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
       final groups = await StopsService.catalog();
       if (mounted) setState(() => _groups = groups);
     } catch (_) {
-      if (mounted) setState(() => _groups = []);
+      if (mounted) setState(() => _groups = <StopGroup>[]);
     }
   }
 
@@ -124,32 +130,41 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   /// Nominatim geocoding, viewbox on Venice, bounded, limit 5.
   Future<void> _geocode(String q) async {
     if (q.trim().length < 3) {
-      if (mounted) setState(() => _geocoded = []);
+      if (mounted) setState(() => _geocoded = <Map<String, dynamic>>[]);
       return;
     }
     try {
-      final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
-        'q': q,
-        'format': 'json',
-        'limit': '5',
-        'bounded': '1',
-        'viewbox': '12.15,45.65,12.60,45.30',
-        'accept-language': Localizations.localeOf(context).languageCode,
-      });
-      final res = await http.get(uri, headers: {
-        'User-Agent': 'bussola-flutter (ACTV Live port)',
-      });
+      final uri = Uri.https(
+        'nominatim.openstreetmap.org',
+        '/search',
+        <String, dynamic>{
+          'q': q,
+          'format': 'json',
+          'limit': '5',
+          'bounded': '1',
+          'viewbox': '12.15,45.65,12.60,45.30',
+          'accept-language': Localizations.localeOf(context).languageCode,
+        },
+      );
+      final res = await http.get(
+        uri,
+        headers: <String, String>{
+          'User-Agent': 'bussola-flutter (ACTV Live port)',
+        },
+      );
       if (!mounted) return;
       final data = jsonDecode(res.body) as List;
-      setState(() => _geocoded = [
-            for (final e in data)
-              if (e is Map)
-                {
-                  'name': e['display_name'],
-                  'lat': e['lat'],
-                  'lon': e['lon'],
-                }
-          ]);
+      setState(
+        () => _geocoded = <Map<String, dynamic>>[
+          for (final e in data)
+            if (e is Map)
+              <String, dynamic>{
+                'name': e['display_name'],
+                'lat': e['lat'],
+                'lon': e['lon'],
+              },
+        ],
+      );
     } catch (_) {}
   }
 
@@ -179,11 +194,13 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
         : StopsService.search(groups, _query);
     final favGroups = _query.isEmpty
         ? groups
-            ?.where((g) => _favorites.any((f) {
+              ?.where(
+                (g) => _favorites.any((f) {
                   final ids = g.idsParam.split('-');
                   return f.split('-').any((i) => ids.contains(i));
-                }))
-            .toList()
+                }),
+              )
+              .toList()
         : null;
 
     return DraggableScrollableSheet(
@@ -192,15 +209,14 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
       builder: (context, scrollController) => Container(
         decoration: BoxDecoration(
           color: context.surface,
-          borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         ),
         child: Column(
-          children: [
+          children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
               child: Row(
-                children: [
+                children: <Widget>[
                   Expanded(
                     child: Text(
                       title,
@@ -240,19 +256,15 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                   ? const LoadingView()
                   : ListView(
                       controller: scrollController,
-                      padding:
-                          const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      children: [
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      children: <Widget>[
                         if (_query.isEmpty && _recent.isNotEmpty) ...[
                           _SheetLabel(context.l10n.recentStops),
-                          for (final r in _recent)
-                            _recentTile(r),
+                          for (final r in _recent) _recentTile(r),
                         ],
-                        if (favGroups != null &&
-                            favGroups.isNotEmpty) ...[
+                        if (favGroups != null && favGroups.isNotEmpty) ...[
                           _SheetLabel(context.l10n.favStops),
-                          for (final g in favGroups)
-                            _stopTile(g),
+                          for (final g in favGroups) _stopTile(g),
                         ],
                         if (_geocoded.isNotEmpty) ...[
                           _SheetLabel(context.l10n.addresses),
@@ -263,13 +275,12 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                           Padding(
                             padding: const EdgeInsets.all(24),
                             child: Text(
-                                context.l10n.noStationFound,
-                                style:
-                                    TextStyle(color: context.muted)),
+                              context.l10n.noStationFound,
+                              style: TextStyle(color: context.muted),
+                            ),
                           )
                         else
-                          for (final g in filtered.take(60))
-                            _stopTile(g),
+                          for (final g in filtered.take(60)) _stopTile(g),
                       ],
                     ),
             ),
@@ -286,8 +297,7 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   }
 
   Widget _stopTile(StopGroup g) {
-    final selected =
-        _selected?.type == 'stop' && _selected?.id == g.idsParam;
+    final selected = _selected?.type == 'stop' && _selected?.id == g.idsParam;
     return Container(
       decoration: selected
           ? BoxDecoration(
@@ -296,10 +306,7 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
               border: Border.all(color: context.green, width: 1.5),
             )
           : null,
-      child: StopTile(
-        group: g,
-        onTap: () => _select(RoutePoint.fromStop(g)),
-      ),
+      child: StopTile(group: g, onTap: () => _select(RoutePoint.fromStop(g))),
     );
   }
 
@@ -309,13 +316,11 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      onTap: () => _select(RoutePoint(
-          type: 'address',
-          name: '${a['name']}',
-          lat: lat,
-          lng: lon)),
+      onTap: () => _select(
+        RoutePoint(type: 'address', name: '${a['name']}', lat: lat, lng: lon),
+      ),
       child: Row(
-        children: [
+        children: <Widget>[
           Icon(Icons.place_outlined, color: context.green),
           const SizedBox(width: 14),
           Expanded(

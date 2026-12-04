@@ -30,9 +30,9 @@ class HomeAltScreen extends StatefulWidget {
 }
 
 class _HomeAltScreenState extends State<HomeAltScreen> {
-  List<StopGroup> _groups = [];
-  List<StopGroup> _nearby = [];
-  Set<String> _favorites = {};
+  List<StopGroup> _groups = <StopGroup>[];
+  List<StopGroup> _nearby = <StopGroup>[];
+  Set<String> _favorites = <String>{};
   LatLng? _userPos;
   String _status = 'waiting';
   bool _located = false;
@@ -56,13 +56,12 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
 
   Future<void> _load() async {
     _favorites = await FavoritesService.loadIdParams();
-    _showTutorial =
-        (await Storage.getString(Storage.homeTutorialSeen)) == null;
+    _showTutorial = (await Storage.getString(Storage.homeTutorialSeen)) == null;
     _journeyOrigin =
         await Storage.getJson(Storage.routeOrigin) as Map<String, dynamic>?;
-    _journeyDestination =
-        await Storage.getJson(Storage.routeDestination)
-            as Map<String, dynamic>?;
+    _journeyDestination = await Storage.getJson(
+      Storage.routeDestination,
+    ) as Map<String, dynamic>?;
     if (mounted) setState(() {});
 
     try {
@@ -92,21 +91,18 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
   }
 
   String _statusText(BuildContext context) => switch (_status) {
-        'found' => context.l10n.geoFound,
-        'unavailable' => context.l10n.geoUnavailable,
-        _ => context.l10n.geoWaiting,
-      };
+    'found' => context.l10n.geoFound,
+    'unavailable' => context.l10n.geoUnavailable,
+    _ => context.l10n.geoWaiting,
+  };
 
   void _startTour() {
     final l10n = context.l10n;
     final steps = <HomeTourStep>[
-      HomeTourStep(_actionsKey, l10n.tourActionsTitle,
-          l10n.tourActionsBody),
+      HomeTourStep(_actionsKey, l10n.tourActionsTitle, l10n.tourActionsBody),
       if (_nearbyKey.currentContext != null)
-        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle,
-            l10n.tourNearbyBody),
-      HomeTourStep(_mapKey, l10n.tourMapTitle,
-          l10n.tourMapBody),
+        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle, l10n.tourNearbyBody),
+      HomeTourStep(_mapKey, l10n.tourMapTitle, l10n.tourMapBody),
     ];
     HomeTour.run(context, steps, onDone: _dismissTutorial);
   }
@@ -117,99 +113,115 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
   }
 
   void _openStop(StopGroup g) => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => StopDetailScreen(group: g)));
+    context,
+    MaterialPageRoute(builder: (_) => StopDetailScreen(group: g)),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final favs = _groups.where((g) => _favorites.any((f) {
-          final ids = g.idsParam.split('-');
-          return f.split('-').any((i) => ids.contains(i));
-        })).toList();
+    final favs = _groups
+        .where(
+          (g) => _favorites.any((f) {
+            final ids = g.idsParam.split('-');
+            return f.split('-').any((i) => ids.contains(i));
+          }),
+        )
+        .toList();
 
     return Scaffold(
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(child: _hero()),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              if (_showTutorial) _tutorialCard(),
-              if (_journeyOrigin?['name'] != null &&
-                  _journeyDestination?['name'] != null)
-                JourneyResumeCard(
-                  origin: '${_journeyOrigin!['name']}',
-                  destination: '${_journeyDestination!['name']}',
-                  onResume: () => resumeJourney(
-                      context, _journeyOrigin!, _journeyDestination!),
-                  onModify: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const RouteFinderScreen()),
+      body: CustomScrollView(
+        slivers: <Widget>[
+          SliverToBoxAdapter(child: _hero()),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate(<Widget>[
+                if (_showTutorial) _tutorialCard(),
+                if (_journeyOrigin?['name'] != null &&
+                    _journeyDestination?['name'] != null)
+                  JourneyResumeCard(
+                    origin: '${_journeyOrigin!['name']}',
+                    destination: '${_journeyDestination!['name']}',
+                    onResume: () => resumeJourney(
+                      context,
+                      _journeyOrigin!,
+                      _journeyDestination!,
+                    ),
+                    onModify: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RouteFinderScreen(),
+                      ),
+                    ),
                   ),
-                ),
-              Container(key: _actionsKey, child: _actionGrid()),
-              const SizedBox(height: 20),
-              if (favs.isNotEmpty) ...[
-                SectionTitle(context.l10n.yourStops),
-                for (final g in favs)
-                  StopTile(
+                Container(key: _actionsKey, child: _actionGrid()),
+                const SizedBox(height: 20),
+                if (favs.isNotEmpty) ...[
+                  SectionTitle(context.l10n.yourStops),
+                  for (final g in favs)
+                    StopTile(
                       group: g,
                       subtitle: context.l10n.favBadge,
-                      onTap: () => _openStop(g)),
-                const Divider(height: 28),
-              ],
-              Container(
-                key: _nearbyKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionTitle(context.l10n.nearbyStops),
-                    if (_nearby.isEmpty)
-                      Text(
-                        _userPos == null
-                            ? _statusText(context)
-                            : context.l10n.noNearbyStops,
-                        style: TextStyle(
-                            color: context.muted, fontSize: 14),
-                      )
-                    else
-                      for (final g in _nearby)
-                        StopTile(
-                          group: g,
-                          distance: _userPos == null
-                              ? null
-                              : StopsService.distanceTo(
-                                  g,
-                                  _userPos!.latitude,
-                                  _userPos!.longitude),
-                          onTap: () => _openStop(g),
-                        ),
-                  ],
-                ),
-              ),
-              const Divider(height: 28),
-              Container(
-                key: _mapKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionTitle(context.l10n.stopsMapTitle),
-                    HomeStatusBanner(text: _statusText(context), success: _located),
-                    HomeMap(
-                      groups: _groups,
-                      nearby: _nearby,
-                      userPos: _userPos,
-                      onOpenStop: _openStop,
+                      onTap: () => _openStop(g),
                     ),
-                  ],
+                  const Divider(height: 28),
+                ],
+                Container(
+                  key: _nearbyKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SectionTitle(context.l10n.nearbyStops),
+                      if (_nearby.isEmpty)
+                        Text(
+                          _userPos == null
+                              ? _statusText(context)
+                              : context.l10n.noNearbyStops,
+                          style: TextStyle(color: context.muted, fontSize: 14),
+                        )
+                      else
+                        for (final g in _nearby)
+                          StopTile(
+                            group: g,
+                            distance: _userPos == null
+                                ? null
+                                : StopsService.distanceTo(
+                                    g,
+                                    _userPos!.latitude,
+                                    _userPos!.longitude,
+                                  ),
+                            onTap: () => _openStop(g),
+                          ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              const HomeFooter(compact: true),
-            ]),
+                const Divider(height: 28),
+                Container(
+                  key: _mapKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SectionTitle(context.l10n.stopsMapTitle),
+                      HomeStatusBanner(
+                        text: _statusText(context),
+                        success: _located,
+                      ),
+                      HomeMap(
+                        groups: _groups,
+                        nearby: _nearby,
+                        userPos: _userPos,
+                        onOpenStop: _openStop,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const HomeFooter(compact: true),
+              ]),
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
       floatingActionButton: _strike != null
           ? StrikeFab(onTap: () => showStrikeDialog(context, _strike!))
           : const QrFab(url: '/home-alt'),
@@ -227,25 +239,33 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: context.isDark
-                ? const [Color(0xFF0E5A3C), Color(0xFF15935E)]
-                : const [AppColors.lightGreenDark, AppColors.lightGreen],
+            colors:
+                (context.isDark
+                        ? const [Color(0xFF0E5A3C), Color(0xFF15935E)]
+                        : const [
+                            AppColors.lightGreenDark,
+                            AppColors.lightGreen,
+                          ])
+                    as List<Color>,
           ),
           borderRadius: BorderRadius.circular(26),
         ),
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Row(
-              children: [
+              children: <Widget>[
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 7),
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.55)),
+                      color: Colors.white.withValues(alpha: 0.55),
+                    ),
                   ),
                   child: const Text(
                     'Bussolà',
@@ -293,9 +313,12 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                   child: Row(
-                    children: [
-                      const Icon(Icons.search,
-                          color: Color(0xFF64736F), size: 22),
+                    children: <Widget>[
+                      const Icon(
+                        Icons.search,
+                        color: Color(0xFF64736F),
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -314,8 +337,10 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
                           color: AppColors.lightGreen,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.chevron_right,
-                            color: Colors.white),
+                        child: const Icon(
+                          Icons.chevron_right,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
@@ -333,7 +358,7 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Text(
             context.l10n.tourQ,
             style: TextStyle(
@@ -349,7 +374,7 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
           ),
           const SizedBox(height: 14),
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
                 child: FilledButton(
                   onPressed: _startTour,
@@ -383,69 +408,94 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
   Widget _actionGrid() {
     final l10n = context.l10n;
     final actions = <(IconData, String, String, Widget)>[
-      (Icons.route_rounded, l10n.navRoutes, l10n.actRoutesSub,
-          const RouteFinderScreen()),
-      (Icons.radar, l10n.actLiveMap, l10n.actLiveMapSub,
-          const LiveMapScreen()),
-      (Icons.schedule, l10n.actSchedules, l10n.actSchedulesSub,
-          const LineScheduleScreen()),
-      (Icons.directions_bus, l10n.actTripSearch, l10n.actTripSearchSub,
-          const TripFinderScreen()),
-      (Icons.bar_chart, l10n.actDelays, l10n.actDelaysSub,
-          const DelayStatsScreen()),
-      (Icons.map_outlined, l10n.actNetwork, l10n.actNetworkSub,
-          const LinesMapScreen()),
+      (
+        Icons.route_rounded,
+        l10n.navRoutes,
+        l10n.actRoutesSub,
+        const RouteFinderScreen(),
+      ),
+      (Icons.radar, l10n.actLiveMap, l10n.actLiveMapSub, const LiveMapScreen()),
+      (
+        Icons.schedule,
+        l10n.actSchedules,
+        l10n.actSchedulesSub,
+        const LineScheduleScreen(),
+      ),
+      (
+        Icons.directions_bus,
+        l10n.actTripSearch,
+        l10n.actTripSearchSub,
+        const TripFinderScreen(),
+      ),
+      (
+        Icons.bar_chart,
+        l10n.actDelays,
+        l10n.actDelaysSub,
+        const DelayStatsScreen(),
+      ),
+      (
+        Icons.map_outlined,
+        l10n.actNetwork,
+        l10n.actNetworkSub,
+        const LinesMapScreen(),
+      ),
     ];
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth > 520 ? 3 : 2;
-      return GridView.count(
-        crossAxisCount: cols,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.9,
-        children: [
-          for (final (icon, label, sub, screen) in actions)
-            AppCard(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              onTap: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => screen)),
-              child: Row(
-                children: [
-                  Icon(icon, color: context.ink, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          style: TextStyle(
-                            color: context.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth > 520 ? 3 : 2;
+        return GridView.count(
+          crossAxisCount: cols,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.9,
+          children: <Widget>[
+            for (final (icon, label, sub, screen) in actions)
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => screen),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(icon, color: context.ink, size: 24),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: context.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
-                        Text(
-                          sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.muted,
-                            fontSize: 12,
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.muted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 }

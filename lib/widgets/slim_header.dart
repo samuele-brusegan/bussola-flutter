@@ -22,12 +22,10 @@ class SlimHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Container(
-      color: context.isDark
-          ? const Color(0xFF0E5A3C)
-          : AppColors.lightGreen,
+      color: context.isDark ? const Color(0xFF0E5A3C) : AppColors.lightGreen,
       padding: EdgeInsets.fromLTRB(12, top + 10, 12, 12),
       child: Row(
-        children: [
+        children: <Widget>[
           SizedBox(
             width: 36,
             child: showBack
@@ -36,8 +34,11 @@ class SlimHeader extends StatelessWidget {
                     onTap: () => Navigator.maybePop(context),
                     child: const Padding(
                       padding: EdgeInsets.all(6),
-                      child: Icon(Icons.arrow_back,
-                          color: Colors.white, size: 22),
+                      child: Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                   )
                 : null,
@@ -55,7 +56,7 @@ class SlimHeader extends StatelessWidget {
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       Text(
                         title,
                         style: const TextStyle(
@@ -69,8 +70,7 @@ class SlimHeader extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: TextStyle(
-                          color:
-                              Colors.white.withValues(alpha: 0.82),
+                          color: Colors.white.withValues(alpha: 0.82),
                           fontSize: 13,
                         ),
                       ),

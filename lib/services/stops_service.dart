@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:geolocator/geolocator.dart';
 
-
 import '../api/api_client.dart';
 import '../models/models.dart';
 import '../utils.dart';
@@ -26,7 +25,7 @@ class StopsService {
     if (_catalogCache != null && !forceRefresh) return _catalogCache!;
     final groups = <StopGroup>[];
 
-    List<Map<String, dynamic>> catalog = [];
+    List<Map<String, dynamic>> catalog = <Map<String, dynamic>>[];
     try {
       catalog = await ActvRealtime.stopsCatalog();
     } catch (_) {}
@@ -36,7 +35,9 @@ class StopsService {
     } else {
       // Offline fallback: GTFS stops, dedup by data_url.
       try {
-        final res = await ApiClient.get('/api/gtfs-stops', {'return': 'true'});
+        final res = await ApiClient.get('/api/gtfs-stops', <String, String>{
+          'return': 'true',
+        });
         final seen = <String>{};
         for (final s in (res as List? ?? [])) {
           if (s is! Map) continue;
@@ -67,8 +68,7 @@ class StopsService {
           .map((m) => m.group(1)!)
           .toList();
       if (ids.isEmpty) continue;
-      final cleanName =
-          description.replaceAll(RegExp(r'\[\d+\]'), '').trim();
+      final cleanName = description.replaceAll(RegExp(r'\[\d+\]'), '').trim();
       final g = merged.putIfAbsent(
         cleanName,
         () => StopGroup(
@@ -88,12 +88,12 @@ class StopsService {
         final alias = '${l['alias'] ?? l['line'] ?? ''}';
         if (alias.isEmpty || aliases.contains(alias)) continue;
         aliases.add(alias);
-        g.lines.add(LineAlias(
-          alias: alias,
-          tags: [
-            for (final t in (l['tags'] as List? ?? [])) '$t'
-          ],
-        ));
+        g.lines.add(
+          LineAlias(
+            alias: alias,
+            tags: <String>[for (final t in (l['tags'] as List? ?? [])) '$t'],
+          ),
+        );
       }
     }
     final out = merged.values.toList()
@@ -130,10 +130,13 @@ class StopsService {
   /// that need individual stop ids and coordinates.
   static Future<List<Stop>> all({bool forceRefresh = false}) async {
     if (_allCache != null && !forceRefresh) return _allCache!;
-    final results = await Future.wait([
-      ApiClient.get('/api/stops'),
-      ApiClient.get('/api/navigation/stops').catchError((_) => <dynamic>[]),
-    ]);
+    final results = await Future.wait(
+      ([
+        ApiClient.get('/api/stops'),
+        ApiClient.get('/api/navigation/stops').catchError((_) => <dynamic>[]),
+      ]) as Iterable<Future<dynamic>>,
+    );
+
     final stops = <Stop>[
       for (final j in (results[0] as List)) Stop.fromJson(j),
       for (final j in (results[1] as List)) Stop.fromJson(j),
@@ -168,14 +171,16 @@ class StopsService {
     if (q.isEmpty) return groups;
     final scored = <(double, StopGroup)>[];
     for (final g in groups) {
-      final idHit = g.ids.any((id) => id.toLowerCase().contains(q.toLowerCase()));
+      final idHit = g.ids.any(
+        (id) => id.toLowerCase().contains(q.toLowerCase()),
+      );
       var score = _score(_tokens(g.name), _tokens(q));
       if (score == -1 && !idHit) continue;
       if (idHit && score == -1) score = 0;
       scored.add((score.toDouble(), g));
     }
     scored.sort((a, b) => a.$1.compareTo(b.$1));
-    return scored.map((e) => e.$2).toList();
+    return (scored.map((e) => e.$2).toList()) as List<StopGroup>;
   }
 
   /// First word of each stop name → zone with its stops (zones view).
@@ -186,21 +191,30 @@ class StopsService {
       final key = g.name.toUpperCase();
       if (!seen.add(key)) continue;
       final first = g.name.split(RegExp(r'\s+')).first;
-      map.putIfAbsent(first.toUpperCase(), () => []).add(g);
+      map.putIfAbsent(first.toUpperCase(), () => <StopGroup>[]).add(g);
     }
-    final sorted = Map.fromEntries(map.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key)));
-    return {for (final e in sorted.entries) e.value.first.name.split(RegExp(r'\s+')).first: e.value};
+    final sorted = Map.fromEntries(
+      map.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+    );
+    return <String, List<StopGroup>>{
+      for (final e in sorted.entries)
+        e.value.first.name.split(RegExp(r'\s+')).first: e.value,
+    };
   }
 
   static List<StopGroup> nearby(
-      List<StopGroup> groups, double lat, double lon, {int count = 5}) {
-    final withDist = groups
-        .map((g) => (distanceTo(g, lat, lon), g))
-        .where((e) => e.$1.isFinite)
-        .toList()
-      ..sort((a, b) => a.$1.compareTo(b.$1));
-    return withDist.take(count).map((e) => e.$2).toList();
+    List<StopGroup> groups,
+    double lat,
+    double lon, {
+    int count = 5,
+  }) {
+    final withDist =
+        groups
+            .map((g) => (distanceTo(g, lat, lon), g))
+            .where((e) => e.$1.isFinite)
+            .toList()
+          ..sort((a, b) => a.$1.compareTo(b.$1));
+    return (withDist.take(count).map((e) => e.$2).toList()) as List<StopGroup>;
   }
 
   static double distanceTo(StopGroup g, double lat, double lon) {
@@ -248,24 +262,28 @@ class StopsService {
   static String _normalizeName(String name) =>
       name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
-  static List<String> _tokens(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[àáâãäå]'), 'a')
-      .replaceAll(RegExp(r'[èéêë]'), 'e')
-      .replaceAll(RegExp(r'[ìíîï]'), 'i')
-      .replaceAll(RegExp(r'[òóôõö]'), 'o')
-      .replaceAll(RegExp(r'[ùúûü]'), 'u')
-      .replaceAll(RegExp(r'[ñ]'), 'n')
-      .replaceAll(RegExp(r'[ç]'), 'c')
-      .replaceAll(RegExp(r"[’'`.-]"), ' ')
-      .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
-      .split(RegExp(r'\s+'))
-      .where((t) => t.isNotEmpty)
-      .map((t) => switch (t) {
-            'santa' || 'san' => 's',
-            _ => t,
-          })
-      .toList();
+  static List<String> _tokens(String value) =>
+      (value
+              .toLowerCase()
+              .replaceAll(RegExp(r'[àáâãäå]'), 'a')
+              .replaceAll(RegExp(r'[èéêë]'), 'e')
+              .replaceAll(RegExp(r'[ìíîï]'), 'i')
+              .replaceAll(RegExp(r'[òóôõö]'), 'o')
+              .replaceAll(RegExp(r'[ùúûü]'), 'u')
+              .replaceAll(RegExp(r'[ñ]'), 'n')
+              .replaceAll(RegExp(r'[ç]'), 'c')
+              .replaceAll(RegExp(r"[’'`.-]"), ' ')
+              .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+              .split(RegExp(r'\s+'))
+              .where((t) => t.isNotEmpty)
+              .map(
+                (t) => switch (t) {
+                  'santa' || 'san' => 's',
+                  _ => t,
+                },
+              )
+              .toList())
+          as List<String>;
 
   /// -1 = no match (exact 0, prefix 1, fuzzy 2+distance — like the web app).
   static int _score(List<String> nameTokens, List<String> queryTokens) {
@@ -276,10 +294,10 @@ class StopsService {
         if (n == q) {
           best = 0;
         } else if (n.startsWith(q) || q.startsWith(n)) {
-          best = min(best, 1);
+          best = (min(best, 1)) as int;
         } else if (q.length >= 4 && n.length >= 4) {
           final d = _lev(q, n);
-          if (d <= max(1, q.length ~/ 4)) best = min(best, 2 + d);
+          if (d <= max(1, q.length ~/ 4)) best = (min(best, 2 + d)) as int;
         }
       }
       if (best == 1 << 30) return -1;
@@ -295,8 +313,10 @@ class StopsService {
       row[0] = i;
       for (var j = 1; j <= b.length; j++) {
         final cur = row[j];
-        row[j] = min(row[j] + 1,
-            min(row[j - 1] + 1, prev + (a[i - 1] == b[j - 1] ? 0 : 1)));
+        row[j] = min(
+          row[j] + 1,
+          min(row[j - 1] + 1, prev + (a[i - 1] == b[j - 1] ? 0 : 1)),
+        );
         prev = cur;
       }
     }
@@ -314,7 +334,7 @@ class StopsService {
 class LineAlias {
   final String alias;
   final List<String> tags;
-  const LineAlias({required this.alias, this.tags = const []});
+  const LineAlias({required this.alias, this.tags = const <String>[]});
 }
 
 /// A merged station (one or more stop ids sharing the clean name).
@@ -324,9 +344,9 @@ class StopGroup {
   final bool realtime;
   double? lat;
   double? lon;
-  final List<String> ids = [];
-  final List<LineAlias> lines = [];
-  final List<Stop> stops = [];
+  final List<String> ids = <String>[];
+  final List<LineAlias> lines = <LineAlias>[];
+  final List<Stop> stops = <Stop>[];
 
   StopGroup({
     required this.name,
@@ -347,7 +367,7 @@ class StopGroup {
     final dataUrl = '${s['data_url'] ?? ''}';
     if (dataUrl.isNotEmpty) {
       final parts = dataUrl.split('-');
-      g.ids.addAll(parts.sublist(0, max(0, parts.length - 2)));
+      g.ids.addAll(parts.sublist(0, (max(0, parts.length - 2)) as int));
     } else {
       g.ids.add('${s['stop_id'] ?? ''}');
     }
@@ -379,17 +399,25 @@ class FavoritesService {
 
   static Future<List<Map<String, dynamic>>> load() async {
     final data = await Storage.getJson(_key, <dynamic>[]);
-    if (data is! List) return [];
-    return [
+    if (data is! List) return ([]) as List<Map<String, dynamic>>;
+    return ([
       for (final f in data)
-        if (f is Map) Map<String, dynamic>.from(f)
-        else if (f is String) {'id': f, 'ids': f.split('-'), 'name': ''}
-    ];
+        if (f is Map)
+          Map<String, dynamic>.from(f)
+        else if (f is String)
+          {'id': f, 'ids': f.split('-'), 'name': ''},
+    ]) as List<Map<String, dynamic>>;
   }
 
   /// Set of `id1-id2` params for quick lookup.
   static Future<Set<String>> loadIdParams() async =>
-      (await load()).map((f) => '${f['ids'] is List ? (f['ids'] as List).take(2).join('-') : f['id']}').toSet();
+      ((await load())
+              .map(
+                (f) =>
+                    '${f['ids'] is List ? (f['ids'] as List).take(2).join('-') : f['id']}',
+              )
+              .toSet())
+          as Set<String>;
 
   static Future<bool> isFavorite(String stationId) async {
     final currentIds = stationId.split('-');
@@ -416,7 +444,7 @@ class FavoritesService {
             !currentIds.contains('${fav['id']}');
       }).toList();
     } else {
-      favorites.add({
+      favorites.add(<String, dynamic>{
         'id': group.idsParam.split('-').first,
         'ids': group.idsParam.split('-'),
         'name': group.name,
@@ -433,14 +461,21 @@ class RecentStopsService {
 
   static Future<List<Map<String, dynamic>>> load() async {
     final data = await Storage.getJson(Storage.recentStops, <dynamic>[]);
-    if (data is! List) return [];
-    return [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)];
+    if (data is! List) return ([]) as List<Map<String, dynamic>>;
+    return ([
+      for (final e in data)
+        if (e is Map) Map<String, dynamic>.from(e),
+    ]) as List<Map<String, dynamic>>;
   }
 
   static Future<void> push(StopGroup g) async {
     final list = await load();
     list.removeWhere((e) => '${e['id']}' == g.idsParam);
-    list.insert(0, {'id': g.idsParam, 'name': g.name, 'service': g.service});
+    list.insert(0, <String, dynamic>{
+      'id': g.idsParam,
+      'name': g.name,
+      'service': g.service,
+    });
     await Storage.setJson(Storage.recentStops, list.take(_max).toList());
   }
 }
@@ -452,22 +487,32 @@ class FavoriteRoutesService {
 
   static Future<List<Map<String, dynamic>>> load() async {
     final data = await Storage.getJson(Storage.favoriteRoutes, <dynamic>[]);
-    if (data is! List) return [];
-    return [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)];
+    if (data is! List) return ([]) as List<Map<String, dynamic>>;
+    return ([
+      for (final e in data)
+        if (e is Map) Map<String, dynamic>.from(e),
+    ]) as List<Map<String, dynamic>>;
   }
 
-  static String keyOf(Map<String, dynamic>? origin,
-          Map<String, dynamic>? destination) =>
+  static String keyOf(
+    Map<String, dynamic>? origin,
+    Map<String, dynamic>? destination,
+  ) =>
       '${origin?['id'] ?? origin?['name'] ?? ''}=>${destination?['id'] ?? destination?['name'] ?? ''}';
 
-  static Future<bool> isFavorite(Map<String, dynamic>? origin,
-      Map<String, dynamic>? destination) async {
+  static Future<bool> isFavorite(
+    Map<String, dynamic>? origin,
+    Map<String, dynamic>? destination,
+  ) async {
     final key = keyOf(origin, destination);
     return (await load()).any((r) => r['key'] == key);
   }
 
-  static Future<bool> toggle(Map<String, dynamic> origin,
-      Map<String, dynamic> destination, {String? line}) async {
+  static Future<bool> toggle(
+    Map<String, dynamic> origin,
+    Map<String, dynamic> destination, {
+    String? line,
+  }) async {
     final key = keyOf(origin, destination);
     var routes = await load();
     if (routes.any((r) => r['key'] == key)) {
@@ -475,7 +520,7 @@ class FavoriteRoutesService {
       await Storage.setJson(Storage.favoriteRoutes, routes);
       return false;
     }
-    routes.insert(0, {
+    routes.insert(0, <String, dynamic>{
       'key': key,
       'origin': origin,
       'destination': destination,

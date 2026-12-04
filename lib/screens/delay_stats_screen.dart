@@ -34,18 +34,21 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
       final line = '${r['line'] ?? ''}'.split('_').first;
       final delay = (r['delay'] as num? ?? 0).toInt();
       if (line.isEmpty) continue;
-      byLine.putIfAbsent(line, () => []).add(delay);
+      byLine.putIfAbsent(line, () => <int>[]).add(delay);
     }
-    final stats = byLine.entries
-        .map((e) => LineDelayStat(
-              line: e.key,
-              count: e.value.length,
-              avgDelay: e.value.reduce((a, b) => a + b) / e.value.length / 60,
-              maxDelay: e.value.reduce((a, b) => a > b ? a : b) ~/ 60,
-            ))
-        .toList()
-      ..sort((a, b) => b.avgDelay.compareTo(a.avgDelay));
-    return stats;
+    final stats =
+        byLine.entries
+            .map(
+              (e) => LineDelayStat(
+                line: e.key,
+                count: e.value.length,
+                avgDelay: e.value.reduce((a, b) => a + b) / e.value.length / 60,
+                maxDelay: e.value.reduce((a, b) => a > b ? a : b) ~/ 60,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.avgDelay.compareTo(a.avgDelay));
+    return (stats) as List<LineDelayStat>;
   }
 
   double _maxDelay() {
@@ -59,8 +62,8 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
   static Color _delayColor(double avgMin) => avgMin > 10
       ? const Color(0xFFE30613)
       : avgMin > 5
-          ? AppColors.orange
-          : const Color(0xFF009E61);
+      ? AppColors.orange
+      : const Color(0xFF009E61);
 
   @override
   Widget build(BuildContext context) {
@@ -69,14 +72,14 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
     final avgAll = _history == null || _history!.isEmpty
         ? 0.0
         : _history!
-                .map((r) => (r['delay'] as num? ?? 0).toInt())
-                .reduce((a, b) => a + b) /
-            _history!.length /
-            60;
+                  .map((r) => (r['delay'] as num? ?? 0).toInt())
+                  .reduce((a, b) => a + b) /
+              _history!.length /
+              60;
 
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
@@ -104,9 +107,9 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               sliver: SliverList(
-                delegate: SliverChildListDelegate([
+                delegate: SliverChildListDelegate(<Widget>[
                   Row(
-                    children: [
+                    children: <Widget>[
                       Expanded(
                         child: _StatCard(
                           label: context.l10n.observations,
@@ -141,18 +144,19 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        children: <Widget>[
                           Row(
-                            children: [
+                            children: <Widget>[
                               LineBadge(label: s.line),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
                                     Text(
-                                      context.l10n.avgDelayMin(s.avgDelay.toStringAsFixed(1)),
+                                      context.l10n.avgDelayMin(
+                                        s.avgDelay.toStringAsFixed(1),
+                                      ),
                                       style: TextStyle(
                                         color: context.ink,
                                         fontWeight: FontWeight.w700,
@@ -161,8 +165,9 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
                                     Text(
                                       '${s.count} osservazioni · max ${s.maxDelay} min',
                                       style: TextStyle(
-                                          color: context.muted,
-                                          fontSize: 13),
+                                        color: context.muted,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -171,11 +176,11 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
                           ),
                           const SizedBox(height: 6),
                           _DelayBar(
-                            fraction: s.avgDelay /
+                            fraction:
+                                s.avgDelay /
                                 stats
                                     .map((x) => x.avgDelay)
-                                    .fold<double>(
-                                        0, (a, b) => a > b ? a : b)
+                                    .fold<double>(0, (a, b) => a > b ? a : b)
                                     .clamp(1, 999),
                             color: _delayColor(s.avgDelay),
                           ),
@@ -190,17 +195,16 @@ class _DelayStatsScreenState extends State<DelayStatsScreen> {
                           context: context,
                           builder: (d) => AlertDialog(
                             title: Text(context.l10n.clearHistory),
-                            content: Text(context.l10n
-                                .clearHistoryConfirm),
-                            actions: [
+                            content: Text(context.l10n.clearHistoryConfirm),
+                            actions: <Widget>[
                               TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(d, false),
-                                  child: Text(context.l10n.cancel)),
+                                onPressed: () => Navigator.pop(d, false),
+                                child: Text(context.l10n.cancel),
+                              ),
                               FilledButton(
-                                  onPressed: () =>
-                                      Navigator.pop(d, true),
-                                  child: Text(context.l10n.delete)),
+                                onPressed: () => Navigator.pop(d, true),
+                                child: Text(context.l10n.delete),
+                              ),
                             ],
                           ),
                         );
@@ -232,7 +236,7 @@ class _StatCard extends StatelessWidget {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           SectionLabel(label),
           const SizedBox(height: 6),
           Text(
@@ -261,7 +265,7 @@ class _DelayBar extends StatelessWidget {
       child: SizedBox(
         height: 8,
         child: Stack(
-          children: [
+          children: <Widget>[
             Container(color: context.surface2),
             FractionallySizedBox(
               widthFactor: fraction.clamp(0.02, 1.0),
@@ -283,19 +287,20 @@ class _QuickStats extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       child: Row(
-        children: [
+        children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 SectionLabel(context.l10n.worstLine),
                 const SizedBox(height: 4),
                 Text(
                   stats.isEmpty ? '-' : stats.first.line,
                   style: TextStyle(
-                      color: context.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18),
+                    color: context.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
                 ),
               ],
             ),
@@ -316,13 +321,14 @@ class _HourlyChart extends StatelessWidget {
     final byHour = List<double>.filled(24, 0);
     final counts = List<int>.filled(24, 0);
     for (final r in history) {
-      final h = (r['hour'] as num? ??
-              (r['timestamp'] is num
-                  ? DateTime.fromMillisecondsSinceEpoch(
-                          (r['timestamp'] as num).toInt())
-                      .hour
-                  : 0))
-          .toInt();
+      final h =
+          (r['hour'] as num? ??
+                  (r['timestamp'] is num
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          (r['timestamp'] as num).toInt(),
+                        ).hour
+                      : 0))
+              .toInt();
       if (h >= 0 && h < 24) {
         byHour[h] += (r['delay'] as num? ?? 0).toInt();
         counts[h]++;
@@ -330,26 +336,25 @@ class _HourlyChart extends StatelessWidget {
     }
     final avgs = [
       for (var i = 0; i < 24; i++)
-        counts[i] == 0 ? 0.0 : byHour[i] / counts[i] / 60
+        counts[i] == 0 ? 0.0 : byHour[i] / counts[i] / 60,
     ];
-    final maxAvg = avgs.fold(0.0, (a, b) => a > b ? a : b);
+    final maxAvg = avgs.fold(0.0, (a, b) => (b ?? 0) > a ? (b ?? 0) : a);
     return AppCard(
       child: SizedBox(
         height: 110,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
+          children: <Widget>[
             for (var i = 0; i < 24; i++)
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
+                  children: <Widget>[
                     Container(
                       height: maxAvg == 0
                           ? 2
                           : (80 * avgs[i] / maxAvg).clamp(2, 80),
-                      margin:
-                          const EdgeInsets.symmetric(horizontal: 1),
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
                       decoration: BoxDecoration(
                         color: counts[i] == 0
                             ? context.border
@@ -358,9 +363,10 @@ class _HourlyChart extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('$i',
-                        style: TextStyle(
-                            color: context.muted, fontSize: 8)),
+                    Text(
+                      '$i',
+                      style: TextStyle(color: context.muted, fontSize: 8),
+                    ),
                   ],
                 ),
               ),

@@ -31,8 +31,10 @@ class _CookieBannerState extends State<CookieBanner> {
   Future<void> _check() async {
     if (!await Storage.getBool(Storage.cookieConsent)) {
       if (mounted) {
-        Future.delayed(const Duration(milliseconds: 300),
-            () => mounted ? setState(() => _visible = true) : null);
+        Future.delayed(
+          const Duration(milliseconds: 300),
+          () => mounted ? setState(() => _visible = true) : null,
+        );
       }
     }
   }
@@ -45,7 +47,7 @@ class _CookieBannerState extends State<CookieBanner> {
   @override
   Widget build(BuildContext context) {
     return Stack(
-      children: [
+      children: <Widget>[
         widget.child,
         if (_visible)
           Positioned(
@@ -58,25 +60,28 @@ class _CookieBannerState extends State<CookieBanner> {
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Cookie & Privacy',
-                          style: TextStyle(
-                              color: context.ink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16)),
+                    children: <Widget>[
+                      Text(
+                        'Cookie & Privacy',
+                        style: TextStyle(
+                          color: context.ink,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
                       const SizedBox(height: 6),
                       Text.rich(
                         TextSpan(
-                          style: TextStyle(
-                              color: context.muted, fontSize: 13),
-                          children: [
-                            TextSpan(
-                                text: context.l10n.cookieBannerText),
+                          style: TextStyle(color: context.muted, fontSize: 13),
+                          children: <InlineSpan>[
+                            TextSpan(text: context.l10n.cookieBannerText),
                             WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
@@ -84,14 +89,16 @@ class _CookieBannerState extends State<CookieBanner> {
                                 onTap: () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PrivacyScreen()),
+                                    builder: (_) => const PrivacyScreen(),
+                                  ),
                                 ),
-                                child: Text(context.l10n.cookieLearnMore,
-                                    style: TextStyle(
-                                        color: context.blue,
-                                        decoration:
-                                            TextDecoration.underline)),
+                                child: Text(
+                                  context.l10n.cookieLearnMore,
+                                  style: TextStyle(
+                                    color: context.blue,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -103,7 +110,8 @@ class _CookieBannerState extends State<CookieBanner> {
                         child: FilledButton(
                           onPressed: _accept,
                           style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 40)),
+                            minimumSize: const Size(0, 40),
+                          ),
                           child: Text(context.l10n.cookieAccept),
                         ),
                       ),
@@ -139,8 +147,8 @@ class _OfflineIndicatorState extends State<OfflineIndicator> {
   }
 
   void _update(List<ConnectivityResult> results) {
-    final offline = results.isEmpty ||
-        results.every((r) => r == ConnectivityResult.none);
+    final offline =
+        results.isEmpty || results.every((r) => r == ConnectivityResult.none);
     if (offline != _offline && mounted) {
       setState(() => _offline = offline);
     }
@@ -155,7 +163,7 @@ class _OfflineIndicatorState extends State<OfflineIndicator> {
   @override
   Widget build(BuildContext context) {
     return Column(
-      children: [
+      children: <Widget>[
         if (_offline)
           Container(
             width: double.infinity,
@@ -165,19 +173,24 @@ class _OfflineIndicatorState extends State<OfflineIndicator> {
               bottom: false,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                children: <Widget>[
                   Container(
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                        color: Colors.white, shape: BoxShape.circle),
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  Text(context.l10n.youAreOffline,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13)),
+                  Text(
+                    context.l10n.youAreOffline,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -43,26 +43,23 @@ class _StopsScreenState extends State<StopsScreen> {
   @override
   Widget build(BuildContext context) {
     final groups = _groups ?? const <StopGroup>[];
-    final busGroups =
-        groups.where((g) => g.service != 'navigation').toList();
-    final navGroups =
-        groups.where((g) => g.service == 'navigation').toList();
+    final busGroups = groups.where((g) => g.service != 'navigation').toList();
+    final navGroups = groups.where((g) => g.service == 'navigation').toList();
     final filtered = _query.isEmpty
         ? null
         : StopsService.search(groups, _query);
 
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
-            child: AppHeader(
-                showBack: true, title: context.l10n.stopsAllTitle),
+            child: AppHeader(showBack: true, title: context.l10n.stopsAllTitle),
           ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: Column(
-                children: [
+                children: <Widget>[
                   // Tabs Elenco / Per zona
                   Container(
                     decoration: BoxDecoration(
@@ -70,26 +67,27 @@ class _StopsScreenState extends State<StopsScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
-                      children: [
+                      children: <Widget>[
                         for (final (v, label) in [
                           ('list', context.l10n.viewList),
                           ('zones', context.l10n.viewZones),
                         ])
                           Expanded(
                             child: GestureDetector(
-                              onTap: () =>
-                                  setState(() { _view = v; _zone = null; }),
+                              onTap: () => setState(() {
+                                _view = v;
+                                _zone = null;
+                              }),
                               child: AnimatedContainer(
-                                duration:
-                                    const Duration(milliseconds: 150),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
+                                duration: const Duration(milliseconds: 150),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: _view == v
                                       ? context.surface
                                       : Colors.transparent,
-                                  borderRadius:
-                                      BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(12),
                                   border: _view == v
                                       ? Border.all(color: context.border)
                                       : null,
@@ -138,8 +136,10 @@ class _StopsScreenState extends State<StopsScreen> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: Text(context.l10n.noStationFound,
-                      style: TextStyle(color: context.muted)),
+                  child: Text(
+                    context.l10n.noStationFound,
+                    style: TextStyle(color: context.muted),
+                  ),
                 ),
               )
             else ...[
@@ -160,8 +160,9 @@ class _StopsScreenState extends State<StopsScreen> {
                 _listSliver(navGroups, navigation: true),
               ] else if (navGroups.isNotEmpty && _query.isNotEmpty)
                 _listSliver(
-                    filtered!.where((g) => g.service == 'navigation').toList(),
-                    navigation: true),
+                  filtered!.where((g) => g.service == 'navigation').toList(),
+                  navigation: true,
+                ),
             ],
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -194,7 +195,7 @@ class _StopsScreenState extends State<StopsScreen> {
     final zones = <String, List<StopGroup>>{};
     for (final g in groups) {
       final first = g.name.split(RegExp(r'\s+')).first.toUpperCase();
-      zones.putIfAbsent(first, () => []).add(g);
+      zones.putIfAbsent(first, () => <StopGroup>[]).add(g);
     }
     final keys = zones.keys.toList()..sort();
     if (_zone != null) {
@@ -202,79 +203,80 @@ class _StopsScreenState extends State<StopsScreen> {
       return SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
         sliver: SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, i) {
-              if (i == 0) {
-                return AppCard(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  onTap: () => setState(() => _zone = null),
-                  child: Row(
-                    children: [
-                      Icon(Icons.arrow_back, color: context.blue),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(context.l10n.zoneTitle(_zone!),
-                            style: TextStyle(
-                                color: context.ink,
-                                fontWeight: FontWeight.w700)),
+          delegate: SliverChildBuilderDelegate((context, i) {
+            if (i == 0) {
+              return AppCard(
+                margin: const EdgeInsets.only(bottom: 10),
+                onTap: () => setState(() => _zone = null),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.arrow_back, color: context.blue),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.l10n.zoneTitle(_zone!),
+                        style: TextStyle(
+                          color: context.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ],
-                  ),
-                );
-              }
-              return _StationCard(
-                group: list[i - 1],
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => StopDetailScreen(group: list[i - 1]),
-                  ),
+                    ),
+                  ],
                 ),
               );
-            },
-            childCount: list.length + 1,
-          ),
+            }
+            return _StationCard(
+              group: list[i - 1],
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => StopDetailScreen(group: list[i - 1]),
+                ),
+              ),
+            );
+          }, childCount: list.length + 1),
         ),
       );
     }
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, i) {
-            if (i == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SectionTitle(context.l10n.zonesTitle),
-              );
-            }
-            final k = keys[i - 1];
-            return AppCard(
-              margin: const EdgeInsets.only(bottom: 10),
-              onTap: () => setState(() => _zone = k),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      k[0] + k.substring(1).toLowerCase(),
-                      style: TextStyle(
-                          color: context.ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16),
+        delegate: SliverChildBuilderDelegate((context, i) {
+          if (i == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SectionTitle(context.l10n.zonesTitle),
+            );
+          }
+          final k = keys[i - 1];
+          return AppCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            onTap: () => setState(() => _zone = k),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    k[0] + k.substring(1).toLowerCase(),
+                    style: TextStyle(
+                      color: context.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
                     ),
                   ),
-                  Text('${zones[k]!.length}',
-                      style: TextStyle(
-                          color: context.muted,
-                          fontWeight: FontWeight.w700)),
-                  const SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: context.muted),
-                ],
-              ),
-            );
-          },
-          childCount: keys.length + 1,
-        ),
+                ),
+                Text(
+                  '${zones[k]!.length}',
+                  style: TextStyle(
+                    color: context.muted,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right, color: context.muted),
+              ],
+            ),
+          );
+        }, childCount: keys.length + 1),
       ),
     );
   }
@@ -295,9 +297,9 @@ class _StationCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       onTap: onTap,
       child: Row(
-        children: [
+        children: <Widget>[
           Column(
-            children: [
+            children: <Widget>[
               for (final id in group.ids.take(3))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -309,7 +311,7 @@ class _StationCard extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   group.name,
                   style: TextStyle(
@@ -320,18 +322,21 @@ class _StationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 if (!group.realtime)
-                  Text(context.l10n.notRealtime,
-                      style:
-                          TextStyle(color: context.muted, fontSize: 12))
+                  Text(
+                    context.l10n.notRealtime,
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  )
                 else if (group.service == 'navigation')
-                  Text(context.l10n.navLine,
-                      style:
-                          TextStyle(color: context.muted, fontSize: 13))
+                  Text(
+                    context.l10n.navLine,
+                    style: TextStyle(color: context.muted, fontSize: 13),
+                  )
                 else
                   _LineBadges(
-                      service: 'bus',
-                      aliases: aliases,
-                      overflow: overflow),
+                    service: 'bus',
+                    aliases: (aliases) as List<String>,
+                    overflow: overflow,
+                  ),
               ],
             ),
           ),
@@ -346,33 +351,36 @@ class _LineBadges extends StatelessWidget {
   final String service;
   final List<String> aliases;
   final bool overflow;
-  const _LineBadges(
-      {required this.service,
-      required this.aliases,
-      required this.overflow});
+  const _LineBadges({
+    required this.service,
+    required this.aliases,
+    required this.overflow,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (aliases.isEmpty) {
-      return Text(context.l10n.noLinesAvailable,
-          style: TextStyle(color: context.muted, fontSize: 13));
+      return Text(
+        context.l10n.noLinesAvailable,
+        style: TextStyle(color: context.muted, fontSize: 13),
+      );
     }
     return Wrap(
       spacing: 4,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(context.l10n.linesLabel,
-            style: TextStyle(color: context.muted, fontSize: 13)),
+      children: <Widget>[
+        Text(
+          context.l10n.linesLabel,
+          style: TextStyle(color: context.muted, fontSize: 13),
+        ),
         for (final a in aliases)
           FutureBuilder<(Color, Color)>(
             future: LineColors.badge(service, a),
             builder: (context, snap) {
-              final (bg, fg) =
-                  snap.data ?? LineColors.fallbackBadge(a);
+              final (bg, fg) = snap.data ?? LineColors.fallbackBadge(a);
               return Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(5),
@@ -380,15 +388,15 @@ class _LineBadges extends StatelessWidget {
                 child: Text(
                   a,
                   style: TextStyle(
-                      color: fg,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700),
+                    color: fg,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               );
             },
           ),
-        if (overflow)
-          Text('…', style: TextStyle(color: context.muted)),
+        if (overflow) Text('…', style: TextStyle(color: context.muted)),
       ],
     );
   }

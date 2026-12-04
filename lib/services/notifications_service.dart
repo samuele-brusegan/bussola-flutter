@@ -23,10 +23,11 @@ class NotificationsService {
   static bool _pluginReady = false;
 
   /// Last notified timestamps ("stopId_line_dest" → ms epoch).
-  static final Map<String, int> _lastNotified = {};
+  static final Map<String, int> _lastNotified = <String, int>{};
 
   /// Imminent state per stop ("line|dest" → minutes).
-  static final Map<String, Map<String, int>> _imminentState = {};
+  static final Map<String, Map<String, int>> _imminentState =
+      <String, Map<String, int>>{};
 
   static Future<void> init() async {
     try {
@@ -46,23 +47,35 @@ class NotificationsService {
   static Future<bool> _requestPermission() async {
     if (!_pluginReady) return false;
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (android != null) {
         return await android.requestNotificationsPermission() ?? false;
       }
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       if (ios != null) {
         return await ios.requestPermissions(
-                alert: true, badge: true, sound: true) ??
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
             false;
       }
-      final mac = _plugin.resolvePlatformSpecificImplementation<
-          MacOSFlutterLocalNotificationsPlugin>();
+      final mac = _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >();
       if (mac != null) {
         return await mac.requestPermissions(
-                alert: true, badge: true, sound: true) ??
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
             false;
       }
       return true; // Linux/Windows: no runtime permission
@@ -84,14 +97,17 @@ class NotificationsService {
 
   static Future<List<Map<String, dynamic>>> monitoredStops() async {
     final data = await Storage.getJson(Storage.monitoredStops, <dynamic>[]);
-    if (data is! List) return [];
-    return [for (final s in data) if (s is Map) Map<String, dynamic>.from(s)];
+    if (data is! List) return ([]) as List<Map<String, dynamic>>;
+    return ([
+      for (final s in data)
+        if (s is Map) Map<String, dynamic>.from(s),
+    ]) as List<Map<String, dynamic>>;
   }
 
   static Future<void> addMonitoredStop(String id, String name) async {
     final stops = await monitoredStops();
     if (stops.any((s) => s['id'] == id)) return;
-    stops.add({'id': id, 'name': name});
+    stops.add(<String, dynamic>{'id': id, 'name': name});
     await Storage.setJson(Storage.monitoredStops, stops);
   }
 
@@ -128,8 +144,7 @@ class NotificationsService {
   }
 
   static Future<String> _lang() async =>
-      (await SharedPreferences.getInstance()).getString('app_locale') ??
-      'it';
+      (await SharedPreferences.getInstance()).getString('app_locale') ?? 'it';
 
   static Future<void> _notify(String title, String body, String tag) async {
     if (!_pluginReady) return;
@@ -154,8 +169,7 @@ class NotificationsService {
   }
 
   static const String _channelName = 'Ritardi ACTV';
-  static const String _channelDesc =
-      'Avvisi ritardi sulle fermate monitorate';
+  static const String _channelDesc = 'Avvisi ritardi sulle fermate monitorate';
 
   /// `time` → minutes ("departure"→0, "5'"→5).
   static int? passageMinutes(String? timeStr) {
@@ -167,8 +181,10 @@ class NotificationsService {
   /// Detects buses that were imminent and just departed.
   /// Returns (departed, newState) — pure function for testability.
   static (List<({String line, String dest})>, Map<String, int>)
-      detectDepartures(
-          Map<String, int>? prevState, List<Map<String, dynamic>> passages) {
+  detectDepartures(
+    Map<String, int>? prevState,
+    List<Map<String, dynamic>> passages,
+  ) {
     final current = <String, int>{};
     for (final p in passages) {
       if (p['real'] != true) continue;
@@ -187,7 +203,10 @@ class NotificationsService {
       final now = current[e.key];
       if (now == null || now > e.value) {
         final parts = e.key.split('|');
-        departed.add((line: parts.first, dest: parts.length > 1 ? parts[1] : ''));
+        departed.add((
+          line: parts.first,
+          dest: parts.length > 1 ? parts[1] : '',
+        ));
       }
     }
     return (departed, current);
@@ -224,8 +243,10 @@ class NotificationsService {
       }
 
       final hadState = _imminentState.containsKey(stopId);
-      final (departed, state) =
-          detectDepartures(_imminentState[stopId], passages);
+      final (departed, state) = detectDepartures(
+        _imminentState[stopId],
+        passages,
+      );
       _imminentState[stopId] = state;
       if (hadState) {
         for (final d in departed) {

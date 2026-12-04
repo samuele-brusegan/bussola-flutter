@@ -38,7 +38,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _sending = true);
     try {
-      final res = await ApiClient.post('/api/feedback', {
+      final res = await ApiClient.post('/api/feedback', <String, dynamic>{
         'category': _category,
         'priority': _priority,
         'subject': _subject.text.trim(),
@@ -67,7 +67,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
@@ -78,9 +78,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-            sliver: SliverToBoxAdapter(
-              child: _sent ? _success() : _form(),
-            ),
+            sliver: SliverToBoxAdapter(child: _sent ? _success() : _form()),
           ),
         ],
       ),
@@ -90,7 +88,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget _success() {
     return AppCard(
       child: Column(
-        children: [
+        children: <Widget>[
           Icon(Icons.check_circle_outline, color: context.green, size: 48),
           const SizedBox(height: 12),
           Text(
@@ -113,7 +111,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Text(
               context.l10n.feedbackIntro,
               style: TextStyle(color: context.muted, fontSize: 13),
@@ -121,18 +119,28 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _category.isEmpty ? null : _category,
-              decoration:
-                  InputDecoration(labelText: context.l10n.feedbackType),
-              items: [
-                DropdownMenuItem(
-                    value: 'feature', child: Text(context.l10n.fbFeature)),
-                DropdownMenuItem(
-                    value: 'bug', child: Text(context.l10n.fbBug)),
-                DropdownMenuItem(
-                    value: 'improvement', child: Text(context.l10n.fbImprovement)),
-                DropdownMenuItem(
-                    value: 'question', child: Text(context.l10n.fbQuestion)),
-                DropdownMenuItem(value: 'other', child: Text(context.l10n.fbOther)),
+              decoration: InputDecoration(labelText: context.l10n.feedbackType),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
+                  value: 'feature',
+                  child: Text(context.l10n.fbFeature),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'bug',
+                  child: Text(context.l10n.fbBug),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'improvement',
+                  child: Text(context.l10n.fbImprovement),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'question',
+                  child: Text(context.l10n.fbQuestion),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'other',
+                  child: Text(context.l10n.fbOther),
+                ),
               ],
               onChanged: (v) => _category = v ?? '',
               validator: (v) =>
@@ -141,12 +149,20 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _priority,
-              decoration:
-                  InputDecoration(labelText: context.l10n.priority),
-              items: [
-                DropdownMenuItem(value: 'low', child: Text(context.l10n.prioLow)),
-                DropdownMenuItem(value: 'normal', child: Text(context.l10n.prioNormal)),
-                DropdownMenuItem(value: 'high', child: Text(context.l10n.prioHigh)),
+              decoration: InputDecoration(labelText: context.l10n.priority),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
+                  value: 'low',
+                  child: Text(context.l10n.prioLow),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'normal',
+                  child: Text(context.l10n.prioNormal),
+                ),
+                DropdownMenuItem<String>(
+                  value: 'high',
+                  child: Text(context.l10n.prioHigh),
+                ),
               ],
               onChanged: (v) => _priority = v ?? 'normal',
             ),
@@ -179,16 +195,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               offstage: true,
               child: TextFormField(
                 controller: _website,
-                decoration:
-                    const InputDecoration(labelText: 'Website'),
+                decoration: const InputDecoration(labelText: 'Website'),
               ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _name,
               maxLength: 120,
-              decoration:
-                  InputDecoration(labelText: context.l10n.nameOptional),
+              decoration: InputDecoration(labelText: context.l10n.nameOptional),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -210,7 +224,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : Text(context.l10n.send),
               ),
             ),

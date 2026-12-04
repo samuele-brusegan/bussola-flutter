@@ -12,12 +12,15 @@ class LineColors {
   static Future<Map<String, dynamic>>? _pending;
 
   static Future<Map<String, dynamic>> _load() {
-    _pending ??= ApiClient.get('/api/line-colors')
-        .then((res) => _cache = Map<String, dynamic>.from(res as Map))
-        .catchError((_) {
-          _pending = null;
-          return _cache ?? <String, dynamic>{};
-        });
+    _pending ??=
+        (ApiClient.get('/api/line-colors')
+                .then((res) => _cache = Map<String, dynamic>.from(res as Map))
+                .catchError((_) {
+                  _pending = null;
+                  return _cache ?? <String, dynamic>{};
+                }))
+            as Future<Map<String, dynamic>>?;
+
     return _pending!;
   }
 

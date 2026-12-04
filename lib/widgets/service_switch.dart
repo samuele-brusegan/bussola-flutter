@@ -27,8 +27,7 @@ class ServiceSwitch extends StatelessWidget {
       return;
     }
     onChanged(switch (mode) {
-      'both' =>
-        service == 'navigation' ? 'automobilistico' : 'navigation',
+      'both' => service == 'navigation' ? 'automobilistico' : 'navigation',
       _ => mode == service ? mode : 'both',
     });
   }
@@ -43,7 +42,7 @@ class ServiceSwitch extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
+        children: <Widget>[
           _btn(context, Icons.directions_bus, 'automobilistico'),
           Container(width: 1, height: 24, color: context.border),
           _btn(context, Icons.directions_boat, 'navigation'),

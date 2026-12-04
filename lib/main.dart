@@ -100,9 +100,7 @@ class BussolaAppState extends State<BussolaApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _mode,
-      home: const CookieBanner(
-        child: OfflineIndicator(child: MainShell()),
-      ),
+      home: const CookieBanner(child: OfflineIndicator(child: MainShell())),
     );
   }
 }
@@ -122,11 +120,7 @@ class MainShellState extends State<MainShell> {
 
   void select(int index) => setState(() => _index = index);
 
-  final _pages = const [
-    HomeScreen(),
-    StopsScreen(),
-    RouteFinderScreen(),
-  ];
+  final _pages = const [HomeScreen(), StopsScreen(), RouteFinderScreen()];
 
   void _openMore() {
     final ctx = context;
@@ -135,8 +129,13 @@ class MainShellState extends State<MainShell> {
       context: ctx,
       showDragHandle: true,
       builder: (sheetCtx) {
-        Widget item(IconData icon, String label, Widget? screen,
-            {Color? color, VoidCallback? onTap}) {
+        Widget item(
+          IconData icon,
+          String label,
+          Widget? screen, {
+          Color? color,
+          VoidCallback? onTap,
+        }) {
           return ListTile(
             leading: Icon(icon, color: color ?? ctx.muted),
             title: Text(
@@ -146,7 +145,8 @@ class MainShellState extends State<MainShell> {
                 color: color ?? ctx.ink,
               ),
             ),
-            onTap: onTap ??
+            onTap:
+                onTap ??
                 () {
                   Navigator.pop(sheetCtx);
                   Navigator.push(
@@ -160,26 +160,47 @@ class MainShellState extends State<MainShell> {
         return SafeArea(
           child: ListView(
             shrinkWrap: true,
-            children: [
-              item(Icons.directions_bus, l10n.moreLiveVehicles,
-                  const LiveMapScreen()),
-              item(Icons.map_outlined, l10n.moreLinesMap,
-                  const LinesMapScreen()),
-              item(Icons.schedule, l10n.moreLineSchedules,
-                  const LineScheduleScreen()),
-              item(Icons.insights, l10n.moreDelayStats,
-                  const DelayStatsScreen()),
+            children: <Widget>[
+              item(
+                Icons.directions_bus,
+                l10n.moreLiveVehicles,
+                const LiveMapScreen(),
+              ),
+              item(
+                Icons.map_outlined,
+                l10n.moreLinesMap,
+                const LinesMapScreen(),
+              ),
+              item(
+                Icons.schedule,
+                l10n.moreLineSchedules,
+                const LineScheduleScreen(),
+              ),
+              item(
+                Icons.insights,
+                l10n.moreDelayStats,
+                const DelayStatsScreen(),
+              ),
               const Divider(height: 16),
-              item(Icons.edit_outlined, l10n.moreFeedback,
-                  const FeedbackScreen(),
-                  color: ctx.green),
-              item(Icons.language, l10n.moreLanguage, null,
-                  onTap: () => _pickLanguage(sheetCtx)),
+              item(
+                Icons.edit_outlined,
+                l10n.moreFeedback,
+                const FeedbackScreen(),
+                color: ctx.green,
+              ),
+              item(
+                Icons.language,
+                l10n.moreLanguage,
+                null,
+                onTap: () => _pickLanguage(sheetCtx),
+              ),
               const Divider(height: 16),
-              item(Icons.privacy_tip_outlined, l10n.morePrivacy,
-                  const PrivacyScreen()),
-              item(Icons.info_outline, l10n.moreCredits,
-                  const CreditsScreen()),
+              item(
+                Icons.privacy_tip_outlined,
+                l10n.morePrivacy,
+                const PrivacyScreen(),
+              ),
+              item(Icons.info_outline, l10n.moreCredits, const CreditsScreen()),
               const SizedBox(height: 8),
             ],
           ),
@@ -195,7 +216,7 @@ class MainShellState extends State<MainShell> {
       context: context,
       builder: (dlgCtx) => SimpleDialog(
         title: Text(l10n.languageTitle),
-        children: [
+        children: <Widget>[
           for (final (code, label) in [
             (null, l10n.languageSystem),
             ('it', 'Italiano'),
@@ -216,7 +237,7 @@ class MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: _index, children: (_pages) as List<Widget>),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: context.surface.withValues(alpha: 0.96),
@@ -224,7 +245,7 @@ class MainShellState extends State<MainShell> {
         ),
         child: SafeArea(
           child: Row(
-            children: [
+            children: <Widget>[
               _navItem(0, Icons.home_rounded, context.l10n.navHome),
               _navItem(1, Icons.place_outlined, context.l10n.navStops),
               _navItem(2, Icons.swap_horiz_rounded, context.l10n.navRoutes),
@@ -246,7 +267,7 @@ class MainShellState extends State<MainShell> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
+            children: <Widget>[
               Icon(icon, color: color, size: 22),
               const SizedBox(height: 2),
               Text(
@@ -272,7 +293,7 @@ class MainShellState extends State<MainShell> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
+            children: <Widget>[
               Icon(Icons.more_horiz, color: context.muted, size: 22),
               const SizedBox(height: 2),
               Text(

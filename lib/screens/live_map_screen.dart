@@ -29,7 +29,7 @@ class LiveMapScreen extends StatefulWidget {
 }
 
 class _LiveMapScreenState extends State<LiveMapScreen> {
-  List<Vehicle> _vehicles = [];
+  List<Vehicle> _vehicles = <Vehicle>[];
   Object? _error;
   String _mode = 'both'; // 'both' | 'automobilistico' | 'navigation'
   String _query = '';
@@ -75,9 +75,9 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     super.dispose();
   }
 
-  List<String> get _activeServices => _mode == 'both'
-      ? const ['automobilistico', 'navigation']
-      : [_mode];
+  List<String> get _activeServices =>
+      (_mode == 'both' ? const ['automobilistico', 'navigation'] : [_mode])
+          as List<String>;
 
   /// Bus: `/api/realtime/vehicles?service=automobilistico` (Map with a
   /// `vehicles` list). Vaporetti: `/api/navigation/vehicles` (plain list).
@@ -87,27 +87,31 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     try {
       if (service == 'navigation') {
         final res = await ApiClient.get('/api/navigation/vehicles');
-        return [
+        return ([
           for (final v in (res as List? ?? []))
             if (v is Map)
-              Vehicle.fromJson({
+              Vehicle.fromJson(<String, dynamic>{
                 'service': 'navigation',
                 'status': 'realtime',
-                ...Map<String, dynamic>.from(v)
-              })
-        ];
+                ...Map<String, dynamic>.from(v),
+              }),
+        ]) as List<Vehicle>;
       }
       final res = await ApiClient.get(
-          '/api/realtime/vehicles', {'service': service});
+        '/api/realtime/vehicles',
+        <String, String>{'service': service},
+      );
       // Every vehicle returned by realtime/vehicles is realtime by
       // definition — the payload has no `status` field (liveBusMap.js).
-      return [
+      return ([
         for (final v in ((res as Map)['vehicles'] as List? ?? []))
-          Vehicle.fromJson(
-              {'status': 'realtime', ...Map<String, dynamic>.from(v)})
-      ];
+          Vehicle.fromJson(<String, dynamic>{
+            'status': 'realtime',
+            ...Map<String, dynamic>.from(v),
+          }),
+      ]) as List<Vehicle>;
     } catch (_) {
-      return [];
+      return ([]) as List<Vehicle>;
     }
   }
 
@@ -116,12 +120,14 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     setState(() => _loading = true);
     try {
       final results = await Future.wait(
-          [for (final s in _activeServices) _fetchService(s)]);
+        ([for (final s in _activeServices) _fetchService(s)])
+            as Iterable<Future<dynamic>>,
+      );
       if (token != _loadToken || !mounted) return;
       final list = [for (final r in results) ...r];
-      DelayService.recordVehicles(list);
+      DelayService.recordVehicles((list) as List<Vehicle>);
       setState(() {
-        _vehicles = list;
+        _vehicles = (list) as List<Vehicle>;
         _error = list.isEmpty ? 'empty' : null;
         _firstLoad = false;
         _loading = false;
@@ -156,40 +162,38 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   String get _updated => _lastUpdate == null
       ? ''
       : '${_lastUpdate!.hour.toString().padLeft(2, '0')}:'
-          '${_lastUpdate!.minute.toString().padLeft(2, '0')}';
+            '${_lastUpdate!.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    var located =
-        _vehicles.where((v) => v.lat != null && v.lon != null);
+    var located = _vehicles.where((v) => v.lat != null && v.lon != null);
     if (!_showNd) {
       located = located.where((v) => v.shortName.isNotEmpty);
     }
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase().trim();
-      located = located.where((v) =>
-          (_searchLine && v.shortName.toLowerCase().contains(q)) ||
-          (_searchTrip &&
-              (v.tripId.toLowerCase().contains(q) ||
-                  v.routeId.toLowerCase().contains(q))) ||
-          (_searchDest && v.headsign.toLowerCase().contains(q)));
+      located = located.where(
+        (v) =>
+            (_searchLine && v.shortName.toLowerCase().contains(q)) ||
+            (_searchTrip &&
+                (v.tripId.toLowerCase().contains(q) ||
+                    v.routeId.toLowerCase().contains(q))) ||
+            (_searchDest && v.headsign.toLowerCase().contains(q)),
+      );
     }
     final locatedList = located.toList();
     final rt = locatedList.where((v) => v.isRealtime).length;
 
     return Scaffold(
       body: Column(
-        children: [
-          SlimHeader(
-            showBack: true,
-            title: l10n.liveBusesTitle,
-          ),
+        children: <Widget>[
+          SlimHeader(showBack: true, title: l10n.liveBusesTitle),
           // Toolbar — `#filters-bar`: service switch + search + actions.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
-              children: [
+              children: <Widget>[
                 ServiceSwitch(mode: _mode, onChanged: _setMode),
                 const SizedBox(width: 8),
                 Expanded(
@@ -213,19 +217,21 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                   ),
                 ),
                 _ToolIcon(
-                    icon: Icons.my_location,
-                    tooltip: l10n.myPosition,
-                    onTap: _goToUser),
+                  icon: Icons.my_location,
+                  tooltip: l10n.myPosition,
+                  onTap: _goToUser,
+                ),
                 _ToolIcon(
-                    icon: Icons.refresh,
-                    tooltip: l10n.refreshTooltip,
-                    onTap: _load),
+                  icon: Icons.refresh,
+                  tooltip: l10n.refreshTooltip,
+                  onTap: _load,
+                ),
                 _ToolIcon(
-                    icon: Icons.tune,
-                    tooltip: l10n.mapSettings,
-                    active: _settingsOpen,
-                    onTap: () =>
-                        setState(() => _settingsOpen = !_settingsOpen)),
+                  icon: Icons.tune,
+                  tooltip: l10n.mapSettings,
+                  active: _settingsOpen,
+                  onTap: () => setState(() => _settingsOpen = !_settingsOpen),
+                ),
               ],
             ),
           ),
@@ -234,86 +240,79 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
             child: _firstLoad
                 ? const LoadingView()
                 : _error != null && _vehicles.isEmpty
-                    ? ErrorView(error: _error!, onRetry: _load)
-                    : Stack(
-                        children: [
-                          FlutterMap(
-                            mapController: _mapCtl,
-                            options: MapOptions(
-                              initialCenter: _venice,
-                              initialZoom: 12,
-                              onTap: (_, _) =>
-                                  setState(() => _selected = null),
-                            ),
-                            children: [
-                              TileLayer(
-                                urlTemplate:
-                                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                userAgentPackageName:
-                                    'it.brusegan.bussola',
-                              ),
-                              MarkerLayer(
-                                markers: [
-                                  for (final v in locatedList)
-                                    Marker(
-                                      point: LatLng(v.lat!, v.lon!),
-                                      width: 34,
-                                      height: 34,
-                                      child: GestureDetector(
-                                        onTap: () => setState(
-                                            () => _selected = v),
-                                        child: _BusMarker(vehicle: v),
+                ? ErrorView(error: _error!, onRetry: _load)
+                : Stack(
+                    children: <Widget>[
+                      FlutterMap(
+                        mapController: _mapCtl,
+                        options: MapOptions(
+                          initialCenter: _venice,
+                          initialZoom: 12,
+                          onTap: (_, _) => setState(() => _selected = null),
+                        ),
+                        children: <Widget>[
+                          TileLayer(
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'it.brusegan.bussola',
+                          ),
+                          MarkerLayer(
+                            markers: <Marker>[
+                              for (final v in locatedList)
+                                Marker(
+                                  point: LatLng(v.lat!, v.lon!),
+                                  width: 34,
+                                  height: 34,
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _selected = v),
+                                    child: _BusMarker(vehicle: v),
+                                  ),
+                                ),
+                              if (_userPos != null)
+                                Marker(
+                                  point: _userPos!,
+                                  width: 18,
+                                  height: 18,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: context.blue,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 3,
                                       ),
                                     ),
-                                  if (_userPos != null)
-                                    Marker(
-                                      point: _userPos!,
-                                      width: 18,
-                                      height: 18,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: context.blue,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                              color: Colors.white,
-                                              width: 3),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                                  ),
+                                ),
                             ],
                           ),
-                          if (_selected != null)
-                            Positioned(
-                              left: 12,
-                              right: 12,
-                              bottom: 12,
-                              child: _VehicleCard(
-                                vehicle: _selected!,
-                                onClose: () =>
-                                    setState(() => _selected = null),
-                                onOpen: _selected!.tripId.isEmpty
-                                    ? null
-                                    : () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                TripDetailsScreen(
-                                              tripId:
-                                                  _selected!.tripId,
-                                            ),
-                                          ),
-                                        ),
-                              ),
-                            ),
                         ],
                       ),
+                      if (_selected != null)
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
+                          child: _VehicleCard(
+                            vehicle: _selected!,
+                            onClose: () => setState(() => _selected = null),
+                            onOpen: _selected!.tripId.isEmpty
+                                ? null
+                                : () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => TripDetailsScreen(
+                                        tripId: _selected!.tripId,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                    ],
+                  ),
           ),
           // Status bar — `#status-bar`.
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: context.surface,
               border: Border(top: BorderSide(color: context.border)),
@@ -321,7 +320,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
             child: SafeArea(
               top: false,
               child: Row(
-                children: [
+                children: <Widget>[
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.only(right: 8),
@@ -335,16 +334,16 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                     child: Text(
                       l10n.liveMapSubtitle(locatedList.length, rt),
                       style: TextStyle(
-                          color: context.muted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600),
+                        color: context.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   if (_lastUpdate != null)
                     Text(
                       l10n.updatedAt(_updated),
-                      style: TextStyle(
-                          color: context.muted, fontSize: 12),
+                      style: TextStyle(color: context.muted, fontSize: 12),
                     ),
                 ],
               ),
@@ -356,21 +355,26 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   }
 
   Widget _settingsPanel(AppLocalizations l10n) {
-    Widget row(String label, bool value, ValueChanged<bool> onChanged,
-        {String? sub}) {
+    Widget row(
+      String label,
+      bool value,
+      ValueChanged<bool> onChanged, {
+      String? sub,
+    }) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
-          children: [
+          children: <Widget>[
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Text(label, style: TextStyle(color: context.ink)),
                   if (sub != null)
-                    Text(sub,
-                        style: TextStyle(
-                            color: context.muted, fontSize: 11)),
+                    Text(
+                      sub,
+                      style: TextStyle(color: context.muted, fontSize: 11),
+                    ),
                 ],
               ),
             ),
@@ -386,35 +390,49 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Row(
-              children: [
+              children: <Widget>[
                 Expanded(
-                  child: Text(l10n.mapSettings,
-                      style: TextStyle(
-                          color: context.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15)),
+                  child: Text(
+                    l10n.mapSettings,
+                    style: TextStyle(
+                      color: context.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
                 InkWell(
                   onTap: () => setState(() => _settingsOpen = false),
-                  child:
-                      Icon(Icons.close, size: 20, color: context.muted),
+                  child: Icon(Icons.close, size: 20, color: context.muted),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             SectionLabel(l10n.searchFields),
-            row(l10n.searchFieldLine, _searchLine,
-                (v) => setState(() => _searchLine = v)),
-            row(l10n.searchFieldDest, _searchDest,
-                (v) => setState(() => _searchDest = v)),
-            row(l10n.searchFieldTrip, _searchTrip,
-                (v) => setState(() => _searchTrip = v)),
+            row(
+              l10n.searchFieldLine,
+              _searchLine,
+              (v) => setState(() => _searchLine = v),
+            ),
+            row(
+              l10n.searchFieldDest,
+              _searchDest,
+              (v) => setState(() => _searchDest = v),
+            ),
+            row(
+              l10n.searchFieldTrip,
+              _searchTrip,
+              (v) => setState(() => _searchTrip = v),
+            ),
             Divider(color: context.border, height: 20),
-            row(l10n.noLineShown, _showNd,
-                (v) => setState(() => _showNd = v),
-                sub: l10n.noLineShownSub),
+            row(
+              l10n.noLineShown,
+              _showNd,
+              (v) => setState(() => _showNd = v),
+              sub: l10n.noLineShownSub,
+            ),
           ],
         ),
       ),
@@ -453,9 +471,11 @@ class _ToolIcon extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: context.border),
             ),
-            child: Icon(icon,
-                size: 18,
-                color: active ? context.blue : context.ink),
+            child: Icon(
+              icon,
+              size: 18,
+              color: active ? context.blue : context.ink,
+            ),
           ),
         ),
       ),
@@ -473,24 +493,20 @@ class _BusMarker extends StatelessWidget {
     final color = realtime
         ? vehicle.color
         : (vehicle.status == 'scheduled-api'
-            ? const Color(0xFF616161)
-            : const Color(0xFF9E9E9E));
+              ? const Color(0xFF616161)
+              : const Color(0xFF9E9E9E));
     return Container(
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [
-          BoxShadow(
-              color: Colors.black26,
-              blurRadius: 4,
-              offset: Offset(0, 2))
-        ],
+        boxShadow: (const [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        ]) as List<BoxShadow>,
       ),
       alignment: Alignment.center,
       child: vehicle.service == 'navigation'
-          ? const Icon(Icons.directions_boat,
-              color: Colors.white, size: 14)
+          ? const Icon(Icons.directions_boat, color: Colors.white, size: 14)
           : Text(
               vehicle.shortName,
               style: const TextStyle(
@@ -519,37 +535,37 @@ class _VehicleCard extends StatelessWidget {
     final delayMin = (vehicle.delaySeconds / 60).round();
     return AppCard(
       child: Row(
-        children: [
+        children: <Widget>[
           Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: vehicle.isRealtime
-                  ? vehicle.color
-                  : context.muted,
+              color: vehicle.isRealtime ? vehicle.color : context.muted,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: Text(
               vehicle.shortName,
               style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11),
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+              ),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   vehicle.shortName.isEmpty
                       ? context.l10n.vehicle
                       : context.l10n.lineN(vehicle.shortName),
                   style: TextStyle(
-                      color: context.ink,
-                      fontWeight: FontWeight.w700),
+                    color: context.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 Text(
                   [
@@ -558,20 +574,16 @@ class _VehicleCard extends StatelessWidget {
                         ? context.l10n.realtimeLabel
                         : context.l10n.scheduledLabel,
                     if (vehicle.isRealtime && delayMin != 0)
-                      delayMin > 0
-                          ? '+$delayMin min'
-                          : '$delayMin min',
+                      delayMin > 0 ? '+$delayMin min' : '$delayMin min',
                   ].join(' · '),
-                  style:
-                      TextStyle(color: context.muted, fontSize: 13),
+                  style: TextStyle(color: context.muted, fontSize: 13),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
           if (onOpen != null)
-            TextButton(
-                onPressed: onOpen, child: Text(context.l10n.trip)),
+            TextButton(onPressed: onOpen, child: Text(context.l10n.trip)),
           IconButton(onPressed: onClose, icon: const Icon(Icons.close)),
         ],
       ),

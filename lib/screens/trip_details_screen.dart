@@ -43,19 +43,18 @@ class TripDetailsScreen extends StatefulWidget {
 
 class _TripDetailsScreenState extends State<TripDetailsScreen> {
   List<TripStop>? _stops;
-  List<ShapePoint> _shape = [];
+  List<ShapePoint> _shape = <ShapePoint>[];
   Object? _error;
   LatLng? _vehiclePos;
   Vehicle? _vehicle;
-  List<Vehicle> _nearby = [];
+  List<Vehicle> _nearby = <Vehicle>[];
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(
-        const Duration(seconds: 15), (_) => _loadVehicle());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _loadVehicle());
   }
 
   @override
@@ -67,19 +66,21 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final res = await ApiClient.get(
-          '/api/bus-position', {'tripId': widget.tripId});
+      final res = await ApiClient.get('/api/bus-position', <String, String>{
+        'tripId': widget.tripId,
+      });
       if (res is Map && res['stops'] is List) {
-        _stops = [
-          for (final s in (res['stops'] as List)) TripStop.fromJson(s)
+        _stops = <TripStop>[
+          for (final s in (res['stops'] as List)) TripStop.fromJson(s),
         ];
-        _shape = [
+        _shape = <ShapePoint>[
           for (final p in ((res['shape'] as List?) ?? []))
-            ShapePoint.fromJson(p)
+            ShapePoint.fromJson(p),
         ];
       } else {
         throw ApiException(
-            res is Map ? '${res['error'] ?? 'Corsa non trovata'}' : 'Errore');
+          res is Map ? '${res['error'] ?? 'Corsa non trovata'}' : 'Errore',
+        );
       }
       await _loadVehicle();
       if (mounted) setState(() {});
@@ -90,26 +91,29 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
 
   Future<void> _loadVehicle() async {
     try {
-      final rt = await ApiClient.get('/api/realtime/vehicles', {
+      final rt = await ApiClient.get('/api/realtime/vehicles', <String, String>{
         'service': 'automobilistico',
         'tripId': widget.tripId,
         'nearby': '800',
       });
       final vehicles = [
         for (final v in ((rt as Map)['vehicles'] as List? ?? []))
-          if (v is Map) Vehicle.fromJson(Map<String, dynamic>.from(v))
+          if (v is Map) Vehicle.fromJson(Map<String, dynamic>.from(v)),
       ];
       if (vehicles.isNotEmpty) {
         final v = vehicles.firstWhere(
-            (x) => x.tripId == widget.tripId,
-            orElse: () => vehicles.first);
+          (x) => x.tripId == widget.tripId,
+          orElse: () => vehicles.first,
+        );
         if (v.lat != null && mounted) {
           setState(() {
             _vehicle = v;
             _vehiclePos = LatLng(v.lat!, v.lon!);
-            _nearby = vehicles
-                .where((x) => x.tripId != v.tripId && x.lat != null)
-                .toList();
+            _nearby =
+                (vehicles
+                        .where((x) => x.tripId != v.tripId && x.lat != null)
+                        .toList())
+                    as List<Vehicle>;
           });
         }
       }
@@ -125,16 +129,13 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     final virtualNow = nowSec - delay;
     for (var i = 0; i < _stops!.length - 1; i++) {
       var a = timeToSec(_stops![i].arrivalTime ?? _stops![i].time);
-      var b = timeToSec(
-          _stops![i + 1].arrivalTime ?? _stops![i + 1].time);
+      var b = timeToSec(_stops![i + 1].arrivalTime ?? _stops![i + 1].time);
       if (b < a) b += 86400;
       if (virtualNow <= a || (virtualNow >= a && virtualNow <= b)) {
         return virtualNow <= a ? i : i + 1;
       }
     }
-    if (virtualNow <
-        timeToSec(
-            _stops!.last.arrivalTime ?? _stops!.last.time)) {
+    if (virtualNow < timeToSec(_stops!.last.arrivalTime ?? _stops!.last.time)) {
       return _stops!.length - 1;
     }
     return null;
@@ -143,7 +144,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final nextIdx = _nextStopIndex();
-    final line = widget.line ??
+    final line =
+        widget.line ??
         _vehicle?.shortName ??
         widget.tripId.split('_').elementAtOrNull(2) ??
         '';
@@ -151,7 +153,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
 
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
@@ -160,22 +162,23 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                   : context.l10n.directionTo(headsign),
               subtitle: _subtitle(),
               brand: line.isEmpty ? null : null,
-              actions: [
+              actions: <Widget>[
                 if (line.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(right: 0),
                     child: FutureBuilder<(Color, Color)>(
                       future: LineColors.badge('bus', line),
                       builder: (context, snap) {
-                        final (bg, fg) = snap.data ??
-                            LineColors.fallbackBadge(line);
+                        final (bg, fg) =
+                            snap.data ?? LineColors.fallbackBadge(line);
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: LineBadge(
-                              label: line,
-                              color: bg,
-                              textColor: fg,
-                              large: true),
+                            label: line,
+                            color: bg,
+                            textColor: fg,
+                            large: true,
+                          ),
                         );
                       },
                     ),
@@ -195,9 +198,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_vehicle != null)
-                      _vehicleInfo(context, nextIdx),
+                  children: <Widget>[
+                    if (_vehicle != null) _vehicleInfo(context, nextIdx),
                     SectionTitle(context.l10n.stopsTitleCount(_stops!.length)),
                   ],
                 ),
@@ -221,8 +223,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
           ],
         ],
       ),
-      floatingActionButton:
-          _stops != null ? _MapFab(onTap: _openMap) : null,
+      floatingActionButton: _stops != null ? _MapFab(onTap: _openMap) : null,
     );
   }
 
@@ -233,8 +234,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     final delayText = delayMin > 0
         ? context.l10n.delayLate(delayMin)
         : delayMin < 0
-            ? context.l10n.delayEarly(-delayMin)
-            : context.l10n.onTime;
+        ? context.l10n.delayEarly(-delayMin)
+        : context.l10n.onTime;
     return '${widget.time ?? ''} $delayText';
   }
 
@@ -242,7 +243,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     String countdown = '';
     if (nextIdx != null) {
       final t = _stops![nextIdx].arrivalTime ?? _stops![nextIdx].time;
-      final sec = timeToSec(t) +
+      final sec =
+          timeToSec(t) +
           (_vehicle?.delaySeconds ?? 0) -
           (DateTime.now().hour * 3600 +
               DateTime.now().minute * 60 +
@@ -256,16 +258,13 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       child: Row(
-        children: [
+        children: <Widget>[
           Icon(Icons.gps_fixed, color: context.green),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              countdown.isEmpty
-                  ? context.l10n.realtimeActive
-                  : countdown,
-              style: TextStyle(
-                  color: context.ink, fontWeight: FontWeight.w600),
+              countdown.isEmpty ? context.l10n.realtimeActive : countdown,
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -278,7 +277,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
         ? _shape.map((p) => LatLng(p.lat, p.lng)).toList()
         : [
             for (final s in _stops ?? <TripStop>[])
-              if (s.lat != null && s.lng != null) LatLng(s.lat!, s.lng!)
+              if (s.lat != null && s.lng != null) LatLng(s.lat!, s.lng!),
           ];
     showGeneralDialog(
       context: context,
@@ -287,88 +286,102 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       pageBuilder: (ctx, _, _) => Material(
         child: SafeArea(
           child: Stack(
-            children: [
+            children: <Widget>[
               FlutterMap(
                 options: MapOptions(
                   initialCameraFit: points.length > 1
                       ? CameraFit.bounds(
-                          bounds: LatLngBounds.fromPoints(points),
-                          padding: const EdgeInsets.all(40))
+                          bounds: LatLngBounds.fromPoints(
+                            (points) as List<LatLng>,
+                          ),
+                          padding: const EdgeInsets.all(40),
+                        )
                       : null,
-                  initialCenter: _vehiclePos ??
+                  initialCenter:
+                      _vehiclePos ??
                       (points.isNotEmpty
                           ? points.first
                           : const LatLng(45.485, 12.245)),
                   initialZoom: 13,
                 ),
-                children: [
+                children: <Widget>[
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'it.brusegan.bussola',
                   ),
                   if (points.length > 1)
-                    PolylineLayer(polylines: [
-                      Polyline(
-                          points: points,
+                    PolylineLayer(
+                      polylines: <Polyline<Object>>[
+                        Polyline(
+                          points: (points) as List<LatLng>,
                           color: ctx.blue,
-                          strokeWidth: 4),
-                    ]),
-                  MarkerLayer(markers: [
-                    for (var i = 0; i < (_stops?.length ?? 0); i++)
-                      if (_stops![i].lat != null &&
-                          _stops![i].lng != null)
+                          strokeWidth: 4,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: <Marker>[
+                      for (var i = 0; i < (_stops?.length ?? 0); i++)
+                        if (_stops![i].lat != null && _stops![i].lng != null)
+                          Marker(
+                            point: LatLng(_stops![i].lat!, _stops![i].lng!),
+                            width: 10,
+                            height: 10,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color:
+                                    _nextStopIndex() != null &&
+                                        i < _nextStopIndex()!
+                                    ? ctx.muted
+                                    : ctx.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: ctx.blue, width: 2),
+                              ),
+                            ),
+                          ),
+                      for (final v in _nearby)
+                        if (v.lat != null)
+                          Marker(
+                            point: LatLng(v.lat!, v.lon!),
+                            width: 24,
+                            height: 24,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: ctx.muted,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.directions_bus,
+                                color: Colors.white,
+                                size: 12,
+                              ),
+                            ),
+                          ),
+                      if (_vehiclePos != null)
                         Marker(
-                          point:
-                              LatLng(_stops![i].lat!, _stops![i].lng!),
-                          width: 10,
-                          height: 10,
+                          point: _vehiclePos!,
+                          width: 32,
+                          height: 32,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: _nextStopIndex() != null &&
-                                      i < _nextStopIndex()!
-                                  ? ctx.muted
-                                  : ctx.surface,
+                              color: ctx.green,
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: ctx.blue, width: 2),
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(
+                              Icons.directions_bus,
+                              color: Colors.white,
+                              size: 17,
                             ),
                           ),
                         ),
-                    for (final v in _nearby)
-                      if (v.lat != null)
-                        Marker(
-                          point: LatLng(v.lat!, v.lon!),
-                          width: 24,
-                          height: 24,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: ctx.muted,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: Colors.white, width: 2),
-                            ),
-                            child: const Icon(Icons.directions_bus,
-                                color: Colors.white, size: 12),
-                          ),
-                        ),
-                    if (_vehiclePos != null)
-                      Marker(
-                        point: _vehiclePos!,
-                        width: 32,
-                        height: 32,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: ctx.green,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: Colors.white, width: 2),
-                          ),
-                          child: const Icon(Icons.directions_bus,
-                              color: Colors.white, size: 17),
-                        ),
-                      ),
-                  ]),
+                    ],
+                  ),
                 ],
               ),
               Positioned(
@@ -424,17 +437,16 @@ class _StopRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time =
-        stop.departureTime ?? stop.arrivalTime ?? stop.time ?? '';
+    final time = stop.departureTime ?? stop.arrivalTime ?? stop.time ?? '';
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: <Widget>[
           SizedBox(
             width: 44,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   time.length >= 5 ? time.substring(0, 5) : time,
                   style: TextStyle(
@@ -444,14 +456,15 @@ class _StopRow extends StatelessWidget {
                   ),
                 ),
                 if (passed)
-                  Text(context.l10n.passed,
-                      style: TextStyle(
-                          color: context.muted, fontSize: 8)),
+                  Text(
+                    context.l10n.passed,
+                    style: TextStyle(color: context.muted, fontSize: 8),
+                  ),
               ],
             ),
           ),
           Column(
-            children: [
+            children: <Widget>[
               Container(
                 width: 12,
                 height: 12,
@@ -460,39 +473,34 @@ class _StopRow extends StatelessWidget {
                   color: isNext
                       ? context.green
                       : passed
-                          ? context.muted
-                          : isFirst || isLast
-                              ? context.green
-                              : context.surface,
+                      ? context.muted
+                      : isFirst || isLast
+                      ? context.green
+                      : context.surface,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: passed
-                        ? context.muted
-                        : context.green,
+                    color: passed ? context.muted : context.green,
                     width: 2,
                   ),
                 ),
               ),
               if (!isLast)
                 Expanded(
-                    child: Container(
-                        width: 2,
-                        color: passed
-                            ? context.muted
-                            : context.border)),
+                  child: Container(
+                    width: 2,
+                    color: passed ? context.muted : context.border,
+                  ),
+                ),
             ],
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Container(
               margin: const EdgeInsets.only(bottom: 16),
-              padding: isNext
-                  ? const EdgeInsets.all(8)
-                  : EdgeInsets.zero,
+              padding: isNext ? const EdgeInsets.all(8) : EdgeInsets.zero,
               decoration: isNext
                   ? BoxDecoration(
-                      color: context.green
-                          .withValues(alpha: 0.12),
+                      color: context.green.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     )
                   : null,
@@ -503,9 +511,7 @@ class _StopRow extends StatelessWidget {
                   fontWeight: isFirst || isLast || isNext
                       ? FontWeight.w700
                       : FontWeight.w500,
-                  decoration: passed
-                      ? TextDecoration.lineThrough
-                      : null,
+                  decoration: passed ? TextDecoration.lineThrough : null,
                 ),
               ),
             ),

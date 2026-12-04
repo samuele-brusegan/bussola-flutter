@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n_ext.dart';
+
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -46,7 +47,7 @@ void showQrDialog(BuildContext context, String url) {
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
+          children: <Widget>[
             Text(
               ctx.l10n.qrOpenOnWeb,
               style: TextStyle(
@@ -59,10 +60,7 @@ void showQrDialog(BuildContext context, String url) {
             Container(
               color: Colors.white,
               padding: const EdgeInsets.all(12),
-              child: QrImageView(
-                data: fullUrl,
-                size: 200,
-              ),
+              child: QrImageView(data: fullUrl, size: 200),
             ),
             const SizedBox(height: 12),
             SelectableText(
@@ -74,9 +72,8 @@ void showQrDialog(BuildContext context, String url) {
             OutlinedButton.icon(
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: fullUrl));
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text(ctx.l10n.linkCopied)),
-                );
+                ScaffoldMessenger.of(ctx)
+                    .showSnackBar(SnackBar(content: Text(ctx.l10n.linkCopied)));
               },
               icon: const Icon(Icons.copy, size: 18),
               label: Text(ctx.l10n.copyLink),

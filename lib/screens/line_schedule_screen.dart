@@ -29,7 +29,13 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
   String _search = '';
 
   static const _days = [
-    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
   ];
 
   @override
@@ -51,18 +57,24 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
       _line = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-catalog',
-          {'service': _service, 'date': _dateStr});
+      final res = await ApiClient.get('/api/line-catalog', <String, String>{
+        'service': _service,
+        'date': _dateStr,
+      });
       if (!mounted) return;
       setState(() {
-        _catalog = [
+        _catalog = <LineCatalogEntry>[
           for (final l in ((res as Map)['lines'] as List? ?? []))
-            LineCatalogEntry.fromJson(l)
+            LineCatalogEntry.fromJson(l),
         ];
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
     }
   }
 
@@ -75,26 +87,37 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
       _error = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-variants',
-          {'line': line, 'day': _day, 'date': _dateStr});
+      final res = await ApiClient.get('/api/line-variants', <String, String>{
+        'line': line,
+        'day': _day,
+        'date': _dateStr,
+      });
       if (!mounted) return;
       setState(() {
-        _variants = [
+        _variants = <LineVariant>[
           for (final v in (((res as Map)['variants']) as List? ?? []))
-            LineVariant.fromJson(v)
+            LineVariant.fromJson(v),
         ];
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
     }
   }
 
   Future<void> _loadSchedule(LineVariant v) async {
     if (v.tripId == null) return;
-    setState(() { _loading = true; _schedule = null; _error = null; });
+    setState(() {
+      _loading = true;
+      _schedule = null;
+      _error = null;
+    });
     try {
-      final res = await ApiClient.get('/api/line-schedule', {
+      final res = await ApiClient.get('/api/line-schedule', <String, String>{
         'line': _line!,
         'trips': v.tripId!,
         'day': _day,
@@ -106,7 +129,11 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
     }
   }
 
@@ -114,21 +141,23 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Column(
-        children: [
+        children: <Widget>[
           SlimHeader(
             showBack: true,
             title: context.l10n.moreLineSchedules,
-            subtitle:
-                _line == null ? context.l10n.chooseLine : context.l10n.lineDay(_line!, localizedDay(context, _day)),
-            actions: [
+            subtitle: _line == null
+                ? context.l10n.chooseLine
+                : context.l10n.lineDay(_line!, localizedDay(context, _day)),
+            actions: <Widget>[
               _HeaderIcon(
                 icon: Icons.calendar_today,
                 onTap: () async {
                   final d = await showDatePicker(
                     context: context,
                     initialDate: _date,
-                    firstDate:
-                        DateTime.now().subtract(const Duration(days: 30)),
+                    firstDate: DateTime.now().subtract(
+                      const Duration(days: 30),
+                    ),
                     lastDate: DateTime.now().add(const Duration(days: 90)),
                   );
                   if (d != null) {
@@ -145,9 +174,9 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Row(
-                    children: [
+                    children: <Widget>[
                       ServiceSwitch(
                         mode: _service,
                         allowBoth: false,
@@ -164,8 +193,7 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
                             _variants = null;
                             _schedule = null;
                           }),
-                          icon: const Icon(Icons.arrow_back,
-                              size: 16),
+                          icon: const Icon(Icons.arrow_back, size: 16),
                           label: Text(context.l10n.linesChip),
                         ),
                     ],
@@ -177,12 +205,10 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
                     TextField(
                       decoration: InputDecoration(
                         hintText: context.l10n.searchLineHint,
-                        prefixIcon: const Icon(Icons.search,
-                            size: 20),
+                        prefixIcon: const Icon(Icons.search, size: 20),
                         isDense: true,
                       ),
-                      onChanged: (v) =>
-                          setState(() => _search = v),
+                      onChanged: (v) => setState(() => _search = v),
                     ),
                     const SizedBox(height: 10),
                     SectionLabel(context.l10n.lineLabel),
@@ -203,22 +229,22 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     if (_loading) return const LoadingView();
     if (_error != null) {
       return ErrorView(
-          error: _error!,
-          onRetry: _line == null ? _loadCatalog : () => _loadVariants(_line!));
+        error: _error!,
+        onRetry: _line == null ? _loadCatalog : () => _loadVariants(_line!),
+      );
     }
     if (_schedule != null) return _scheduleView();
     if (_variants != null) return _variantsView();
     if (_line == null) {
       return Center(
-          child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          _catalog == null
-              ? context.l10n.loading
-              : context.l10n.chooseLine,
-          style: TextStyle(color: context.muted),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            _catalog == null ? context.l10n.loading : context.l10n.chooseLine,
+            style: TextStyle(color: context.muted),
+          ),
         ),
-      ));
+      );
     }
     return const LoadingView();
   }
@@ -230,10 +256,12 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     final filtered = _search.isEmpty
         ? entries
         : entries
-            .where((e) =>
-                e.line.toLowerCase().contains(_search.toLowerCase()) ||
-                e.name.toLowerCase().contains(_search.toLowerCase()))
-            .toList();
+              .where(
+                (e) =>
+                    e.line.toLowerCase().contains(_search.toLowerCase()) ||
+                    e.name.toLowerCase().contains(_search.toLowerCase()),
+              )
+              .toList();
     return DropdownButtonFormField<String>(
       isExpanded: true,
       decoration: InputDecoration(
@@ -242,9 +270,9 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
             : context.l10n.chooseLine,
         isDense: true,
       ),
-      items: [
+      items: <DropdownMenuItem<String>>[
         for (final e in filtered)
-          DropdownMenuItem(
+          DropdownMenuItem<String>(
             value: e.line,
             child: Text(
               '${e.line} · ${e.name}',
@@ -263,8 +291,11 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
   Widget _variantsView() {
     if (_variants!.isEmpty) {
       return Center(
-          child: Text(context.l10n.noActiveVariants,
-              style: TextStyle(color: context.muted)));
+        child: Text(
+          context.l10n.noActiveVariants,
+          style: TextStyle(color: context.muted),
+        ),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -276,17 +307,22 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
           onTap: () => _loadSchedule(v),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Text(
-                v.headsign.isEmpty
-                    ? '${v.origin} → ${v.terminus}'
-                    : v.headsign,
+                v.headsign.isEmpty ? '${v.origin} → ${v.terminus}' : v.headsign,
                 style: TextStyle(
-                    color: context.ink, fontWeight: FontWeight.w700),
+                  color: context.ink,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
-                context.l10n.variantInfo(v.origin, v.terminus, v.stopsCount, v.tripsCount),
+                context.l10n.variantInfo(
+                  v.origin,
+                  v.terminus,
+                  v.stopsCount,
+                  v.tripsCount,
+                ),
                 style: TextStyle(color: context.muted, fontSize: 13),
               ),
             ],
@@ -301,12 +337,15 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     final runs = (_schedule!['runs'] as List? ?? []);
     if (stops.isEmpty || runs.isEmpty) {
       return Center(
-          child: Text(context.l10n.noScheduleAvailable,
-              style: TextStyle(color: context.muted)));
+        child: Text(
+          context.l10n.noScheduleAvailable,
+          style: TextStyle(color: context.muted),
+        ),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
@@ -316,47 +355,51 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
         ),
         Expanded(
           child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columnSpacing: 14,
-          headingRowHeight: 40,
-          dataRowMinHeight: 34,
-          dataRowMaxHeight: 40,
-          columns: [
-            DataColumn(label: Text(context.l10n.stopColumn)),
-            for (final r in runs)
-              DataColumn(
-                label: Text(
-                  '${r['start'] ?? ''}'.substring(0, 5),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-          ],
-          rows: [
-            for (var i = 0; i < stops.length; i++)
-              DataRow(cells: [
-                DataCell(
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 180),
-                    child: Text(
-                      '${stops[i]['name'] ?? ''}',
-                      overflow: TextOverflow.ellipsis,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columnSpacing: 14,
+                headingRowHeight: 40,
+                dataRowMinHeight: 34,
+                dataRowMaxHeight: 40,
+                columns: <DataColumn>[
+                  DataColumn(label: Text(context.l10n.stopColumn)),
+                  for (final r in runs)
+                    DataColumn(
+                      label: Text(
+                        '${r['start'] ?? ''}'.substring(0, 5),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ),
-                for (final r in runs)
-                  DataCell(Text(
-                    '${(r['times'] as List? ?? [])[i] ?? '—'}'
-                        .substring(0, 5),
-                    style: TextStyle(color: context.muted),
-                  )),
-              ]),
-          ],
-        ),
-      ),
-        ),
+                ],
+                rows: <DataRow>[
+                  for (var i = 0; i < stops.length; i++)
+                    DataRow(
+                      cells: <DataCell>[
+                        DataCell(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Text(
+                              '${stops[i]['name'] ?? ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        for (final r in runs)
+                          DataCell(
+                            Text(
+                              '${(r['times'] as List? ?? [])[i] ?? '—'}'
+                                  .substring(0, 5),
+                              style: TextStyle(color: context.muted),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -377,7 +420,10 @@ class _HeaderIcon extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-            width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 20)),
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
       ),
     );
   }

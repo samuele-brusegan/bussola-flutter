@@ -28,9 +28,9 @@ class StopTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       onTap: onTap,
       child: Row(
-        children: [
+        children: <Widget>[
           Column(
-            children: [
+            children: <Widget>[
               for (final id in group.ids.take(3))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -42,7 +42,7 @@ class StopTile extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   group.name,
                   style: TextStyle(

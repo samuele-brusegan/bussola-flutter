@@ -26,9 +26,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<StopGroup> _groups = [];
-  List<StopGroup> _nearby = [];
-  Set<String> _favorites = {};
+  List<StopGroup> _groups = <StopGroup>[];
+  List<StopGroup> _nearby = <StopGroup>[];
+  Set<String> _favorites = <String>{};
   LatLng? _userPos;
   String _status = 'waiting';
   bool _located = false;
@@ -55,13 +55,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     _favorites = await FavoritesService.loadIdParams();
-    _showTutorial =
-        (await Storage.getString(Storage.homeTutorialSeen)) == null;
+    _showTutorial = (await Storage.getString(Storage.homeTutorialSeen)) == null;
     _journeyOrigin =
         await Storage.getJson(Storage.routeOrigin) as Map<String, dynamic>?;
-    _journeyDestination =
-        await Storage.getJson(Storage.routeDestination)
-            as Map<String, dynamic>?;
+    _journeyDestination = await Storage.getJson(
+      Storage.routeDestination,
+    ) as Map<String, dynamic>?;
     if (mounted) setState(() {});
 
     try {
@@ -87,26 +86,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _statusText(BuildContext context) => switch (_status) {
-        'found' => context.l10n.geoFound,
-        'unavailable' => context.l10n.geoUnavailable,
-        _ => context.l10n.geoWaiting,
-      };
+    'found' => context.l10n.geoFound,
+    'unavailable' => context.l10n.geoUnavailable,
+    _ => context.l10n.geoWaiting,
+  };
 
   void _startTour() {
     final l10n = context.l10n;
     final steps = <HomeTourStep>[
       if (_nearbyKey.currentContext != null)
-        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle,
-            l10n.tourNearbyBody),
+        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle, l10n.tourNearbyBody),
       if (_favoritesKey.currentContext != null)
-        HomeTourStep(_favoritesKey, l10n.tourFavsTitle,
-            l10n.tourFavsBody),
-      HomeTourStep(_mapKey, l10n.tourMapTitle,
-          l10n.tourMapBody),
-      HomeTourStep(_actionsKey, l10n.tourMoreTitle,
-          l10n.tourMoreBody),
-      HomeTourStep(_ctaKey, l10n.tourCtaTitle,
-          l10n.tourCtaBody),
+        HomeTourStep(_favoritesKey, l10n.tourFavsTitle, l10n.tourFavsBody),
+      HomeTourStep(_mapKey, l10n.tourMapTitle, l10n.tourMapBody),
+      HomeTourStep(_actionsKey, l10n.tourMoreTitle, l10n.tourMoreBody),
+      HomeTourStep(_ctaKey, l10n.tourCtaTitle, l10n.tourCtaBody),
     ];
     HomeTour.run(context, steps, onDone: _dismissTutorial);
   }
@@ -129,23 +123,25 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final favGroups = _groups
-        .where((g) => _favorites.any((f) {
-              final ids = g.idsParam.split('-');
-              return f.split('-').any((i) => ids.contains(i));
-            }))
+        .where(
+          (g) => _favorites.any((f) {
+            final ids = g.idsParam.split('-');
+            return f.split('-').any((i) => ids.contains(i));
+          }),
+        )
         .toList();
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _load,
         child: CustomScrollView(
-          slivers: [
+          slivers: <Widget>[
             SliverToBoxAdapter(
               child: AppHeader(
                 brand: 'Bussolà',
                 title: context.l10n.homeTitle,
                 subtitle: context.l10n.homeSubtitle,
-                actions: [
+                actions: <Widget>[
                   ThemeToggleButton(
                     mode: BussolaApp.of(context).themeMode,
                     onChanged: BussolaApp.of(context).setThemeMode,
@@ -156,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               sliver: SliverList(
-                delegate: SliverChildListDelegate([
+                delegate: SliverChildListDelegate(<Widget>[
                   if (_showTutorial) _tutorialCard(),
                   SectionLabel(context.l10n.actvService),
                   const SizedBox(height: 6),
@@ -181,11 +177,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       origin: '${_journeyOrigin!['name']}',
                       destination: '${_journeyDestination!['name']}',
                       onResume: () => resumeJourney(
-                          context, _journeyOrigin!, _journeyDestination!),
+                        context,
+                        _journeyOrigin!,
+                        _journeyDestination!,
+                      ),
                       onModify: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (_) => const RouteFinderScreen()),
+                          builder: (_) => const RouteFinderScreen(),
+                        ),
                       ),
                     ),
                   if (favGroups.isNotEmpty) ...[
@@ -193,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       key: _favoritesKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        children: <Widget>[
                           SectionTitle(context.l10n.yourStops),
                           for (final g in favGroups)
                             StopTile(
@@ -210,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: _nearbyKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                      children: <Widget>[
                         SectionTitle(context.l10n.nearbyStops),
                         if (_nearby.isEmpty)
                           Text(
@@ -218,7 +218,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? _statusText(context)
                                 : context.l10n.noNearbyStops,
                             style: TextStyle(
-                                color: context.muted, fontSize: 14),
+                              color: context.muted,
+                              fontSize: 14,
+                            ),
                           )
                         else
                           for (final g in _nearby)
@@ -226,9 +228,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               group: g,
                               distance: _userPos == null
                                   ? null
-                                  : StopsService.distanceTo(g,
+                                  : StopsService.distanceTo(
+                                      g,
                                       _userPos!.latitude,
-                                      _userPos!.longitude),
+                                      _userPos!.longitude,
+                                    ),
                               onTap: () => _openStop(g),
                             ),
                       ],
@@ -239,10 +243,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: _mapKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                      children: <Widget>[
                         SectionTitle(context.l10n.mapTitle),
                         HomeStatusBanner(
-                            text: _statusText(context), success: _located),
+                          text: _statusText(context),
+                          success: _located,
+                        ),
                         HomeMap(
                           groups: _groups,
                           nearby: _nearby,
@@ -263,8 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: _strike != null
-          ? StrikeFab(
-              onTap: () => showStrikeDialog(context, _strike!))
+          ? StrikeFab(onTap: () => showStrikeDialog(context, _strike!))
           : const QrFab(),
     );
   }
@@ -274,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           SectionLabel(context.l10n.welcome),
           const SizedBox(height: 6),
           Text(
@@ -292,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 14),
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
                 child: FilledButton(
                   onPressed: _startTour,
@@ -335,7 +340,7 @@ class _PrimaryAction extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         child: Row(
-          children: [
+          children: <Widget>[
             Container(
               width: 40,
               height: 40,
@@ -343,14 +348,13 @@ class _PrimaryAction extends StatelessWidget {
                 color: context.blue,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.adjust,
-                  color: Colors.white, size: 20),
+              child: const Icon(Icons.adjust, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Text(
                     context.l10n.searchStop,
                     style: TextStyle(
@@ -361,8 +365,7 @@ class _PrimaryAction extends StatelessWidget {
                   ),
                   Text(
                     context.l10n.searchStopSub,
-                    style:
-                        TextStyle(color: context.muted, fontSize: 13),
+                    style: TextStyle(color: context.muted, fontSize: 13),
                   ),
                 ],
               ),
@@ -377,80 +380,114 @@ class _PrimaryAction extends StatelessWidget {
 
 /// `.home-actions` — compact icon tiles (icon + title + subtitle).
 class _ActionGrid extends StatelessWidget {
-  void _push(BuildContext context, Widget screen) => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => screen));
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final actions = <(IconData, String, String, VoidCallback, Color?)>[
-      (Icons.adjust, l10n.searchStop, l10n.searchStopSub,
-          () => MainShell.of(context).select(1), null),
-      (Icons.route_rounded, l10n.navRoutes, l10n.actRoutesSub,
-          () => MainShell.of(context).select(2), null),
-      (Icons.schedule, l10n.actSchedules, l10n.actSchedulesSub,
-          () => _push(context, const LineScheduleScreen()), null),
-      (Icons.directions_bus, l10n.actTripSearch, l10n.actTripSearchSub,
-          () => _push(context, const TripFinderScreen()), null),
-      (Icons.bar_chart, l10n.actDelays, l10n.actDelaysSub,
-          () => _push(context, const DelayStatsScreen()), null),
-      (Icons.edit_outlined, l10n.moreFeedback, l10n.feedbackTileSub,
-          () => _push(context, const FeedbackScreen()), context.green),
+      (
+        Icons.adjust,
+        l10n.searchStop,
+        l10n.searchStopSub,
+        () => MainShell.of(context).select(1),
+        null,
+      ),
+      (
+        Icons.route_rounded,
+        l10n.navRoutes,
+        l10n.actRoutesSub,
+        () => MainShell.of(context).select(2),
+        null,
+      ),
+      (
+        Icons.schedule,
+        l10n.actSchedules,
+        l10n.actSchedulesSub,
+        () => _push(context, const LineScheduleScreen()),
+        null,
+      ),
+      (
+        Icons.directions_bus,
+        l10n.actTripSearch,
+        l10n.actTripSearchSub,
+        () => _push(context, const TripFinderScreen()),
+        null,
+      ),
+      (
+        Icons.bar_chart,
+        l10n.actDelays,
+        l10n.actDelaysSub,
+        () => _push(context, const DelayStatsScreen()),
+        null,
+      ),
+      (
+        Icons.edit_outlined,
+        l10n.moreFeedback,
+        l10n.feedbackTileSub,
+        () => _push(context, const FeedbackScreen()),
+        context.green,
+      ),
     ];
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final cols = constraints.maxWidth > 520 ? 3 : 2;
-      return GridView.count(
-        crossAxisCount: cols,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.1,
-        children: [
-          for (final (icon, label, sub, action, color) in actions)
-            AppCard(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              onTap: action,
-              child: Row(
-                children: [
-                  Icon(icon, color: color ?? context.ink, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color ?? context.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            height: 1.2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth > 520 ? 3 : 2;
+        return GridView.count(
+          crossAxisCount: cols,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 2.1,
+          children: <Widget>[
+            for (final (icon, label, sub, action, color) in actions)
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                onTap: action,
+                child: Row(
+                  children: <Widget>[
+                    Icon(icon, color: color ?? context.ink, size: 24),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: color ?? context.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              height: 1.2,
+                            ),
                           ),
-                        ),
-                        Text(
-                          sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.muted,
-                            fontSize: 11,
-                            height: 1.3,
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.muted,
+                              fontSize: 11,
+                              height: 1.3,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 }

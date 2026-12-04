@@ -40,12 +40,15 @@ extension AppPalette on BuildContext {
   Color get ink => isDark ? AppColors.darkInk : AppColors.lightInk;
   Color get muted => isDark ? AppColors.darkMuted : AppColors.lightMuted;
   Color get surface => isDark ? AppColors.darkSurface : AppColors.lightSurface;
-  Color get surface2 => isDark ? AppColors.darkSurface2 : AppColors.lightSurface2;
+  Color get surface2 =>
+      isDark ? AppColors.darkSurface2 : AppColors.lightSurface2;
   Color get border => isDark ? AppColors.darkBorder : AppColors.lightBorder;
   Color get green => isDark ? AppColors.darkGreen : AppColors.lightGreen;
-  Color get greenDark => isDark ? AppColors.darkGreenDark : AppColors.lightGreenDark;
+  Color get greenDark =>
+      isDark ? AppColors.darkGreenDark : AppColors.lightGreenDark;
   Color get blue => isDark ? AppColors.darkBlue : AppColors.lightBlue;
-  Color get blueDark => isDark ? AppColors.darkBlueDark : AppColors.lightBlueDark;
+  Color get blueDark =>
+      isDark ? AppColors.darkBlueDark : AppColors.lightBlueDark;
 }
 
 class AppTheme {
@@ -64,10 +67,8 @@ class AppTheme {
     final muted = dark ? AppColors.darkMuted : AppColors.lightMuted;
 
     final base = ThemeData(brightness: brightness).textTheme;
-    final textTheme = GoogleFonts.interTextTheme(base).apply(
-      bodyColor: ink,
-      displayColor: ink,
-    );
+    final textTheme = GoogleFonts.interTextTheme(base)
+        .apply(bodyColor: ink, displayColor: ink);
 
     return ThemeData(
       useMaterial3: true,
@@ -92,7 +93,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: border),
@@ -109,7 +113,9 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
@@ -118,7 +124,9 @@ class AppTheme {
           minimumSize: const Size(0, 50),
           foregroundColor: ink,
           side: BorderSide(color: border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
@@ -129,10 +137,7 @@ class AppTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: dark ? AppColors.darkGreen : AppColors.lightGreen,
       ),
-      listTileTheme: ListTileThemeData(
-        textColor: ink,
-        iconColor: muted,
-      ),
+      listTileTheme: ListTileThemeData(textColor: ink, iconColor: muted),
     );
   }
 }

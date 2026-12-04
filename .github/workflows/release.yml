@@ -1,0 +1,57 @@
+name: Build and test Android release
+
+on:
+  push:
+    branches: [release/**]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.BUSSOLA_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.BUSSOLA_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.BUSSOLA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BUSSOLA_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/bussola-upload.keystore
+          cat > android/key.properties <<PROPS
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=bussola-upload.keystore
+          PROPS
+
+      - name: Build signed AAB (store flavor)
+        run: flutter build appbundle --release --flavor store
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bussola-store-release.aab
+          path: build/app/outputs/bundle/storeRelease/app-store-release.aab
+          retention-days: 30

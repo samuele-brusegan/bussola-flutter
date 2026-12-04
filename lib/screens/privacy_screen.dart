@@ -31,18 +31,16 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       await prefs.setString('app_locale', keepLocale);
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.localDataCleared)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.localDataCleared)));
     }
   }
 
   Future<void> _saveUrl() async {
     await ApiClient.setBaseUrl(_urlController.text.trim());
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.apiServerUpdated)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.apiServerUpdated)));
     }
   }
 
@@ -56,7 +54,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: CustomScrollView(
-        slivers: [
+        slivers: <Widget>[
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
@@ -67,11 +65,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: SliverList(
-              delegate: SliverChildListDelegate([
+              delegate: SliverChildListDelegate(<Widget>[
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       SectionTitle(context.l10n.localData),
                       Text(
                         context.l10n.localDataDesc,
@@ -82,18 +80,19 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: () async {
-                            final prefs = await SharedPreferences
-                                .getInstance();
+                            final prefs = await SharedPreferences.getInstance();
                             await prefs.remove('cookie_consent_accepted');
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(SnackBar(
-                                      content: Text(context.l10n
-                                          .cookieConsentRevoked)));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    context.l10n.cookieConsentRevoked,
+                                  ),
+                                ),
+                              );
                             }
                           },
-                          child:
-                              Text(context.l10n.revokeCookieConsent),
+                          child: Text(context.l10n.revokeCookieConsent),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -116,7 +115,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       SectionTitle(context.l10n.thirdParties),
                       Text(
                         context.l10n.thirdPartiesDesc,
@@ -129,7 +128,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       const SectionTitle('Server API'),
                       Text(
                         context.l10n.apiServerDesc,
