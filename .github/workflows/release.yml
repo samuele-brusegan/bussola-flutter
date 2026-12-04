@@ -38,7 +38,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.BUSSOLA_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.BUSSOLA_KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > android/bussola-upload.keystore
+          echo "$KEYSTORE_B64" | base64 -d > android/app/bussola-upload.keystore
           cat > android/key.properties <<PROPS
           storePassword=$STORE_PASSWORD
           keyPassword=$KEY_PASSWORD
