@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiClient {
   ApiClient._();
 
-  static const String defaultBaseUrl = 'https://actv-live.brusegan.it';
+  static const String defaultBaseUrl = 'https://bussola.brusegan.it';
   static const String _prefKey = 'api_base_url';
 
   static String _baseUrl = defaultBaseUrl;

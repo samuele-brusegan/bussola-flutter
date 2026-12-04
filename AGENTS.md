@@ -24,7 +24,7 @@ flutter build appbundle --release --flavor store
 ## Architettura
 
 - `lib/api/api_client.dart` — client HTTP verso `/api/*` del server PHP;
-  `baseUrl` di default `https://actv-live.test`, modificabile in
+  `baseUrl` di default `https://bussola.brusegan.it`, modificabile in
   Privacy → Server API (SharedPreferences `api_base_url`). In debug accetta
   certificati self-signed.
 - `lib/models/models.dart` — modelli GTFS (Stop, StopLine, Vehicle,

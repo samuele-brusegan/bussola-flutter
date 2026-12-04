@@ -140,7 +140,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                         controller: _urlController,
                         decoration: InputDecoration(
                           labelText: context.l10n.baseUrl,
-                          hintText: 'https://actv-live.test',
+                          hintText: 'https://bussola.test',
                         ),
                         keyboardType: TextInputType.url,
                       ),
