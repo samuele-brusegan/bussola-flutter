@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/stop_row.dart';
+
 import 'package:latlong2/latlong.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 
 import '../l10n/l10n_ext.dart';
 import '../main.dart';
@@ -10,16 +14,24 @@ import '../widgets/app_header.dart';
 import '../widgets/cards.dart';
 import '../widgets/home_shared.dart';
 import '../widgets/qr_fab.dart';
-import '../widgets/stop_tile.dart';
-import 'delay_stats_screen.dart';
-import 'feedback_screen.dart';
+import '../widgets/active_journey.dart';
+
+import 'stops_screen.dart';
 import 'line_schedule_screen.dart';
 import 'route_finder_screen.dart';
 import 'stop_detail_screen.dart';
 import 'trip_finder_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.catalog = StopsService.homeCatalog,
+    this.locate = StopsService.locate,
+    this.checkService = StrikeCheck.run,
+  });
+  final Future<List<StopGroup>> Function() catalog;
+  final Future<Position?> Function() locate;
+  final Future<StrikeResult?> Function() checkService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -31,7 +43,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Set<String> _favorites = {};
   LatLng? _userPos;
   String _status = 'waiting';
-  bool _located = false;
+  bool _mapVisible = false;
+  final _search = TextEditingController();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _push(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   bool _showTutorial = false;
   Map<String, dynamic>? _journeyOrigin;
   Map<String, dynamic>? _journeyDestination;
@@ -48,65 +69,105 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
-    StrikeCheck.run().then((r) {
+    widget.checkService().then((r) {
       if (r != null && mounted) setState(() => _strike = r);
     });
   }
 
   Future<void> _load() async {
     _favorites = await FavoritesService.loadIdParams();
-    _showTutorial =
-        (await Storage.getString(Storage.homeTutorialSeen)) == null;
+    _showTutorial = (await Storage.getString(Storage.homeTutorialSeen)) == null;
     _journeyOrigin =
         await Storage.getJson(Storage.routeOrigin) as Map<String, dynamic>?;
-    _journeyDestination =
-        await Storage.getJson(Storage.routeDestination)
-            as Map<String, dynamic>?;
+    _journeyDestination = await Storage.getJson(
+      Storage.routeDestination,
+    ) as Map<String, dynamic>?;
     if (mounted) setState(() {});
 
     try {
-      _groups = await StopsService.catalog();
+      _groups = await widget.catalog();
       if (!mounted) return;
       setState(() {});
     } catch (_) {}
 
-    final pos = await StopsService.locate();
+    if (!mounted) return;
+    final pos = await widget.locate();
     if (!mounted) return;
     if (pos != null) {
       setState(() {
         _userPos = LatLng(pos.latitude, pos.longitude);
-        _located = true;
+
         _status = 'found';
         if (_groups.isNotEmpty) {
-          _nearby = StopsService.nearby(_groups, pos.latitude, pos.longitude);
+          _nearby = StopsService.nearby(
+            _groups,
+            pos.latitude,
+            pos.longitude,
+            count: 3,
+          );
         }
       });
     } else {
-      setState(() => _status = 'unavailable');
+      final recent = await RecentStopsService.load();
+      if (!mounted) return;
+      final names = recent.isEmpty
+          ? ['P.le Roma "F"', 'MESTRE CENTRO B2', 'Rialto "A"']
+          : recent.take(3).map((e) => e['name']);
+      setState(() {
+        _status = 'unavailable';
+        _userPos = null;
+        _recent = recent.isNotEmpty;
+        _nearby = [
+          for (final name in names)
+            ?_groups.where((g) => g.name == name).firstOrNull,
+        ];
+      });
     }
   }
 
+  bool _recent = false;
+  Widget _rows(Iterable<StopGroup> groups, {bool distance = false}) {
+    return Column(
+      children: [
+        for (final (i, g) in groups.indexed)
+          StopRow(
+            group: g,
+            first: i == 0,
+            last: i == groups.length - 1,
+            onTap: () => _openStop(g),
+            trailing: distance && _userPos != null
+                ? Text(
+                    StopsService.formatDistance(
+                      StopsService.distanceTo(
+                        g,
+                        _userPos!.latitude,
+                        _userPos!.longitude,
+                      ),
+                    ),
+                    style: TextStyle(fontSize: 13, color: context.muted),
+                  )
+                : null,
+          ),
+      ],
+    );
+  }
+
   String _statusText(BuildContext context) => switch (_status) {
-        'found' => context.l10n.geoFound,
-        'unavailable' => context.l10n.geoUnavailable,
-        _ => context.l10n.geoWaiting,
-      };
+    'found' => context.l10n.geoFound,
+    'unavailable' => context.l10n.geoUnavailable,
+    _ => context.l10n.geoWaiting,
+  };
 
   void _startTour() {
     final l10n = context.l10n;
     final steps = <HomeTourStep>[
       if (_nearbyKey.currentContext != null)
-        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle,
-            l10n.tourNearbyBody),
+        HomeTourStep(_nearbyKey, l10n.tourNearbyTitle, l10n.tourNearbyBody),
       if (_favoritesKey.currentContext != null)
-        HomeTourStep(_favoritesKey, l10n.tourFavsTitle,
-            l10n.tourFavsBody),
-      HomeTourStep(_mapKey, l10n.tourMapTitle,
-          l10n.tourMapBody),
-      HomeTourStep(_actionsKey, l10n.tourMoreTitle,
-          l10n.tourMoreBody),
-      HomeTourStep(_ctaKey, l10n.tourCtaTitle,
-          l10n.tourCtaBody),
+        HomeTourStep(_favoritesKey, l10n.tourFavsTitle, l10n.tourFavsBody),
+      HomeTourStep(_mapKey, l10n.tourMapTitle, l10n.tourMapBody),
+      HomeTourStep(_actionsKey, l10n.tourMoreTitle, l10n.tourMoreBody),
+      HomeTourStep(_ctaKey, l10n.tourCtaTitle, l10n.tourCtaBody),
     ];
     HomeTour.run(context, steps, onDone: _dismissTutorial);
   }
@@ -128,12 +189,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final favGroups = _groups
-        .where((g) => _favorites.any((f) {
-              final ids = g.idsParam.split('-');
-              return f.split('-').any((i) => ids.contains(i));
-            }))
-        .toList();
+    final l = context.l10n;
+    final query = _search.text.trim();
+    final matches = query.isEmpty
+        ? <StopGroup>[]
+        : StopsService.search(_groups, query);
+    final inset = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+      16.0,
+      double.infinity,
+    );
+    final byId = {
+      for (final g in _groups)
+        for (final id in g.ids) id: g,
+    };
+    final favGroups = <StopGroup>{
+      for (final f in _favorites)
+        ?f.split('-').map((id) => byId[id]).nonNulls.firstOrNull,
+    }.toList();
 
     return Scaffold(
       body: RefreshIndicator(
@@ -143,119 +215,230 @@ class _HomeScreenState extends State<HomeScreen> {
             SliverToBoxAdapter(
               child: AppHeader(
                 brand: 'Bussolà',
-                title: context.l10n.homeTitle,
-                subtitle: context.l10n.homeSubtitle,
+                title: '',
                 actions: [
-                  ThemeToggleButton(
-                    mode: BussolaApp.of(context).themeMode,
-                    onChanged: BussolaApp.of(context).setThemeMode,
+                  IconButton(
+                    color: Colors.white,
+                    tooltip: l.actSchedules,
+                    onPressed: () => _push(const LineScheduleScreen()),
+                    icon: const Icon(Icons.schedule),
+                  ),
+                  IconButton(
+                    color: Colors.white,
+                    tooltip: l.qrOpenOnWeb,
+                    onPressed: () => showQrDialog(context, '/'),
+                    icon: const Icon(Icons.qr_code),
                   ),
                 ],
+                search: TextField(
+                  key: _ctaKey,
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _push(StopsScreen(initialQuery: query)),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: context.surface,
+                    hintText: MediaQuery.sizeOf(context).width < 390
+                        ? l.shortQuery
+                        : l.homeQuery,
+                    hintStyle: TextStyle(color: context.muted, fontSize: 15),
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: EdgeInsets.fromLTRB(inset, 10, inset, 24),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  if (_showTutorial) _tutorialCard(),
-                  SectionLabel(context.l10n.actvService),
-                  const SizedBox(height: 6),
-                  Text(
-                    context.l10n.whereBus,
-                    style: TextStyle(
-                      color: context.ink,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _PrimaryAction(
-                    key: _ctaKey,
-                    onTap: () => MainShell.of(context).select(1),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_journeyOrigin?['name'] != null &&
-                      _journeyDestination?['name'] != null)
-                    JourneyResumeCard(
-                      origin: '${_journeyOrigin!['name']}',
-                      destination: '${_journeyDestination!['name']}',
-                      onResume: () => resumeJourney(
-                          context, _journeyOrigin!, _journeyDestination!),
-                      onModify: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const RouteFinderScreen()),
-                      ),
-                    ),
-                  if (favGroups.isNotEmpty) ...[
-                    Container(
-                      key: _favoritesKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SectionTitle(context.l10n.yourStops),
-                          for (final g in favGroups)
-                            StopTile(
-                              group: g,
-                              subtitle: context.l10n.favBadge,
-                              onTap: () => _openStop(g),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 32),
-                  ],
-                  Container(
-                    key: _nearbyKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  if (query.isNotEmpty) ...[
+                    Row(
                       children: [
-                        SectionTitle(context.l10n.nearbyStops),
-                        if (_nearby.isEmpty)
-                          Text(
-                            _userPos == null
-                                ? _statusText(context)
-                                : context.l10n.noNearbyStops,
-                            style: TextStyle(
-                                color: context.muted, fontSize: 14),
-                          )
-                        else
-                          for (final g in _nearby)
-                            StopTile(
-                              group: g,
-                              distance: _userPos == null
-                                  ? null
-                                  : StopsService.distanceTo(g,
-                                      _userPos!.latitude,
-                                      _userPos!.longitude),
-                              onTap: () => _openStop(g),
-                            ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 32),
-                  Container(
-                    key: _mapKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SectionTitle(context.l10n.mapTitle),
-                        HomeStatusBanner(
-                            text: _statusText(context), success: _located),
-                        HomeMap(
-                          groups: _groups,
-                          nearby: _nearby,
-                          userPos: _userPos,
-                          onOpenStop: _openStop,
+                        Expanded(
+                          child: Text('${l.tripsResults} (${matches.length})'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _search.clear();
+                            setState(() {});
+                          },
+                          child: Text(l.cancel),
                         ),
                       ],
                     ),
+                    _rows(matches.take(8)),
+                    TextButton(
+                      onPressed: () => _push(StopsScreen(initialQuery: query)),
+                      child: Text('${l.allHomeStops} →'),
+                    ),
+                  ] else ...[
+                    ValueListenableBuilder(
+                      valueListenable: currentJourney,
+                      builder: (_, data, child) => data == null
+                          ? child!
+                          : ActiveJourney(key: ObjectKey(data), data: data),
+                      child:
+                          _journeyOrigin?['name'] != null &&
+                              _journeyDestination?['name'] != null
+                          ? JourneyResumeCard(
+                              origin: '${_journeyOrigin!['name']}',
+                              destination: '${_journeyDestination!['name']}',
+                              onResume: () => resumeJourney(
+                                context,
+                                _journeyOrigin!,
+                                _journeyDestination!,
+                              ),
+                              onModify: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RouteFinderScreen(),
+                                ),
+                              ),
+                            )
+                          : Material(
+                              color: context.isDark
+                                  ? const Color(0xff193f31)
+                                  : const Color(0xffddf5e9),
+                              borderRadius: BorderRadius.circular(15),
+                              child: ListTile(
+                                textColor: context.isDark
+                                    ? const Color(0xff8cebc0)
+                                    : const Color(0xff00633f),
+                                leading: const Icon(Icons.route_outlined),
+                                title: Text(
+                                  l.homePlan,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                                trailing: const Icon(Icons.arrow_forward),
+                                onTap: () => MainShell.of(context).select(2),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (favGroups.isNotEmpty) ...[
+                      Container(
+                        key: _favoritesKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: SectionTitle(l.yourStops)),
+                                TextButton(
+                                  onPressed: () =>
+                                      MainShell.of(context).select(4),
+                                  child: Text(l.editHome),
+                                ),
+                              ],
+                            ),
+                            _rows(favGroups),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    Container(
+                      key: _nearbyKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SectionTitle(
+                                  _status == 'unavailable'
+                                      ? (_recent ? l.homeRecent : l.homeHubs)
+                                      : l.nearbyStops,
+                                ),
+                              ),
+                              TextButton.icon(
+                                key: _mapKey,
+                                onPressed: () =>
+                                    setState(() => _mapVisible = !_mapVisible),
+                                icon: Icon(
+                                  _mapVisible
+                                      ? Icons.expand_less
+                                      : Icons.map_outlined,
+                                ),
+                                label: Text(l.mapTitle),
+                              ),
+                            ],
+                          ),
+                          if (_mapVisible)
+                            HomeMap(
+                              groups: _groups,
+                              nearby: _nearby,
+                              userPos: _userPos,
+                              onOpenStop: _openStop,
+                            ),
+                          if (_userPos == null || _nearby.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                _nearby.isEmpty && _userPos != null
+                                    ? l.noNearbyStops
+                                    : _statusText(context),
+                                style: TextStyle(
+                                  color: context.muted,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          _rows(_nearby, distance: true),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => MainShell.of(context).select(1),
+                      child: Text('${l.allHomeStops} →'),
+                    ),
+                    const SizedBox(height: 16),
+                    Material(
+                      key: _actionsKey,
+                      color: context.surface,
+                      borderRadius: BorderRadius.circular(17),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextButton(
+                                onPressed: () =>
+                                    MainShell.of(context).showMap(true),
+                                child: Text(
+                                  l.moreLinesMap,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                            const VerticalDivider(width: 1),
+                            Expanded(
+                              child: TextButton(
+                                onPressed: () =>
+                                    _push(const TripFinderScreen()),
+                                child: Text(
+                                  l.actTripSearch,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    if (_showTutorial) _tutorialCard(),
+                  ],
+                  ExpansionTile(
+                    title: Text(l.aboutHome),
+                    children: const [HomeFooter()],
                   ),
-                  const SizedBox(height: 24),
-                  Container(key: _actionsKey, child: _ActionGrid()),
-                  const SizedBox(height: 32),
-                  const HomeFooter(),
                 ]),
               ),
             ),
@@ -263,9 +446,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: _strike != null
-          ? StrikeFab(
-              onTap: () => showStrikeDialog(context, _strike!))
-          : const QrFab(),
+          ? StrikeFab(onTap: () => showStrikeDialog(context, _strike!))
+          : null,
     );
   }
 
@@ -323,134 +505,3 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// "Cerca una fermata" CTA card (`home-primary-action`).
-class _PrimaryAction extends StatelessWidget {
-  final VoidCallback onTap;
-  const _PrimaryAction({super.key, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: context.blue,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.adjust,
-                  color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.searchStop,
-                    style: TextStyle(
-                      color: context.ink,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    context.l10n.searchStopSub,
-                    style:
-                        TextStyle(color: context.muted, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: context.blue),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// `.home-actions` — compact icon tiles (icon + title + subtitle).
-class _ActionGrid extends StatelessWidget {
-  void _push(BuildContext context, Widget screen) => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => screen));
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final actions = <(IconData, String, String, VoidCallback, Color?)>[
-      (Icons.adjust, l10n.searchStop, l10n.searchStopSub,
-          () => MainShell.of(context).select(1), null),
-      (Icons.route_rounded, l10n.navRoutes, l10n.actRoutesSub,
-          () => MainShell.of(context).select(2), null),
-      (Icons.schedule, l10n.actSchedules, l10n.actSchedulesSub,
-          () => _push(context, const LineScheduleScreen()), null),
-      (Icons.directions_bus, l10n.actTripSearch, l10n.actTripSearchSub,
-          () => _push(context, const TripFinderScreen()), null),
-      (Icons.bar_chart, l10n.actDelays, l10n.actDelaysSub,
-          () => _push(context, const DelayStatsScreen()), null),
-      (Icons.edit_outlined, l10n.moreFeedback, l10n.feedbackTileSub,
-          () => _push(context, const FeedbackScreen()), context.green),
-    ];
-
-    return LayoutBuilder(builder: (context, constraints) {
-      final cols = constraints.maxWidth > 520 ? 3 : 2;
-      return GridView.count(
-        crossAxisCount: cols,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.1,
-        children: [
-          for (final (icon, label, sub, action, color) in actions)
-            AppCard(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              onTap: action,
-              child: Row(
-                children: [
-                  Icon(icon, color: color ?? context.ink, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color ?? context.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            height: 1.2,
-                          ),
-                        ),
-                        Text(
-                          sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.muted,
-                            fontSize: 11,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      );
-    });
-  }
-}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/models.dart';
+import '../models/line_palette.dart';
 import '../theme/app_theme.dart';
 
 /// `/api/line-colors` cache: `bus|LINEA` / `navigation|LINEA` → colors.
@@ -24,8 +25,8 @@ class LineColors {
   /// Colors for a line in a service ('bus'|'navigation'), or null.
   static Future<(Color, Color)?> colorsFor(String service, String line) async {
     final colors = await _load();
-    final entry = colors['$service|$line'] ?? colors['bus|$line'];
-    if (entry is! Map) return null;
+    final entry = colors[lineKey(service, line)];
+    if (entry is! Map) return catalogBadge(service, line);
     return (
       parseColor(entry['route_color'], fallback: const Color(0xFF5B5B5B)),
       parseColor(entry['route_text_color'], fallback: Colors.white),

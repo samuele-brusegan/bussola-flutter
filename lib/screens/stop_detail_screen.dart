@@ -47,16 +47,17 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   @override
   void initState() {
     super.initState();
+    RecentStopsService.push(widget.group);
     FavoritesService.isFavorite(_stationId)
         .then((v) => mounted ? setState(() => _favorite = v) : null);
     NotificationsService.isStopMonitored(_stationId)
         .then((v) => mounted ? setState(() => _monitored = v) : null);
-    Storage.getString('board_collapsed').then(
-        (v) => mounted ? setState(() => _boardCollapsed = v == '1') : null);
+    Storage.getString(
+      'board_collapsed',
+    ).then((v) => mounted ? setState(() => _boardCollapsed = v == '1') : null);
     _restoreFilters();
     _load();
-    _refreshTimer =
-        Timer.periodic(const Duration(seconds: 15), (_) => _load());
+    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
 
   @override
@@ -96,15 +97,16 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       ActvRealtime.passages(_stationId),
       PassagesService.fetchScheduled(_stationId),
       PassagesService.fetchNavigation(
-          widget.group.allIdsParam, widget.group.name),
+        widget.group.allIdsParam,
+        widget.group.name,
+      ),
     ]);
     if (token != _loadToken || !mounted) return;
 
     final realtime = results[0] as List<Map<String, dynamic>>?;
     final scheduled = results[1] as List<Passage>;
     final navigation = results[2] as List<Passage>;
-    final realtimePassages =
-        realtime?.map((p) => Passage(p)).toList();
+    final realtimePassages = realtime?.map((p) => Passage(p)).toList();
 
     var strike = PassagesService.isLikelyStrike(realtimePassages, scheduled);
     if (strike) {
@@ -112,8 +114,11 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       if (token != _loadToken || !mounted) return;
     }
 
-    final merged =
-        PassagesService.mergePassages(realtimePassages, scheduled, _stationId);
+    final merged = PassagesService.mergePassages(
+      realtimePassages,
+      scheduled,
+      _stationId,
+    );
 
     setState(() {
       _strike = strike;
@@ -144,18 +149,26 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     ];
     PassagesService.fetchStopVehicles(candidateIds).then((vehicles) async {
       if (token != _loadToken || !mounted) return;
-      final activeIds =
-          vehicles.map((v) => v.tripId).where((s) => s.isNotEmpty).toSet();
+      final activeIds = vehicles
+          .map((v) => v.tripId)
+          .where((s) => s.isNotEmpty)
+          .toSet();
       List<Passage> list = _passages ?? [];
       if (activeIds.isNotEmpty && realtime != null) {
         list = PassagesService.mergePassages(
-            realtimePassages, scheduled, _stationId,
-            activeTripIds: activeIds);
+          realtimePassages,
+          scheduled,
+          _stationId,
+          activeTripIds: activeIds,
+        );
       }
       final coords = await PassagesService.fetchStopCoords(_stationId);
       PassagesService.attachVehicles(list, vehicles, stationCoords: coords);
-      PassagesService.attachVehicles(navigation, vehicles,
-          stationCoords: coords);
+      PassagesService.attachVehicles(
+        navigation,
+        vehicles,
+        stationCoords: coords,
+      );
       await PassagesService.enrichProgress([...list, ...navigation]);
       if (token != _loadToken || !mounted) return;
       setState(() {
@@ -175,17 +188,21 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       await NotificationsService.removeMonitoredStop(_stationId);
       if (mounted) setState(() => _monitored = false);
     } else {
-      final enabled = await NotificationsService.isEnabled() ||
+      final enabled =
+          await NotificationsService.isEnabled() ||
           await NotificationsService.toggle();
       if (!enabled) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(context.l10n.notifDenied)));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(context.l10n.notifDenied)));
         }
         return;
       }
       await NotificationsService.addMonitoredStop(
-          _stationId, widget.group.name);
+        _stationId,
+        widget.group.name,
+        service: widget.group.service,
+      );
       if (mounted) setState(() => _monitored = true);
     }
   }
@@ -194,7 +211,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => _NotificationPanel(stopName: widget.group.name),
+      isScrollControlled: true,
+      builder: (ctx) => SingleChildScrollView(
+        child: _NotificationPanel(stopName: widget.group.name),
+      ),
     );
   }
 
@@ -212,14 +232,23 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(ctx.l10n.shareStop,
-                  style: TextStyle(
-                      color: ctx.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18)),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: CloseButton(),
+              ),
+              Text(
+                ctx.l10n.shareStop,
+                style: TextStyle(
+                  color: ctx.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
               const SizedBox(height: 12),
-              SelectableText(full,
-                  style: TextStyle(color: ctx.muted, fontSize: 13)),
+              SelectableText(
+                full,
+                style: TextStyle(color: ctx.muted, fontSize: 13),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -229,8 +258,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                         Clipboard.setData(ClipboardData(text: full));
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text(context.l10n.widgetLinkCopied)));
+                          SnackBar(
+                            content: Text(context.l10n.widgetLinkCopied),
+                          ),
+                        );
                       },
                       icon: const Icon(Icons.copy, size: 18),
                       label: Text(ctx.l10n.copyWidgetUrl),
@@ -240,13 +271,16 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        Clipboard.setData(ClipboardData(
+                        Clipboard.setData(
+                          ClipboardData(
                             text:
-                                '<iframe src="$full" style="border:0;width:100%;max-width:400px;height:500px"></iframe>'));
+                                '<iframe src="$full" style="border:0;width:100%;max-width:400px;height:500px"></iframe>',
+                          ),
+                        );
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text(context.l10n.embedCopied)));
+                          SnackBar(content: Text(context.l10n.embedCopied)),
+                        );
                       },
                       icon: const Icon(Icons.code, size: 18),
                       label: Text(ctx.l10n.copyIframe),
@@ -262,17 +296,22 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   }
 
   void _openPassage(Passage p) async {
-    final timingPoint =
-        p.timingPoints.isEmpty ? null : p.timingPoints.last;
+    final timingPoint = p.timingPoints.isEmpty ? null : p.timingPoints.last;
     var tripId = p.tripId;
     if (tripId == null || tripId.isEmpty) {
       // Fallback: resolve via gtfs-identify.
       try {
-        final resolution =
-            p.timingPoints.isNotEmpty ? p.timingPoints.first : null;
+        final resolution = p.timingPoints.isNotEmpty
+            ? p.timingPoints.first
+            : null;
         final dow = [
-          'sunday', 'monday', 'tuesday', 'wednesday', 'thursday',
-          'friday', 'saturday'
+          'sunday',
+          'monday',
+          'tuesday',
+          'wednesday',
+          'thursday',
+          'friday',
+          'saturday',
         ];
         final day = dow[DateTime.now().weekday % 7];
         final res = await ApiClient.get('/api/gtfs-identify', {
@@ -292,9 +331,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }
     if (!mounted) return;
     if (tripId == null || tripId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(context.l10n.tripUnidentified)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.tripUnidentified)));
       return;
     }
     Navigator.push(
@@ -314,10 +352,12 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   }
 
   List<Passage> _visible(List<Passage> list) => list
-      .where((p) =>
-          (_lineFilter.isEmpty || _lineFilter.contains(p.line)) &&
-          (_stopFilter.isEmpty ||
-              _stopFilter.contains(p.gtfsStopId ?? p.stop)))
+      .where(
+        (p) =>
+            (_lineFilter.isEmpty || _lineFilter.contains(p.line)) &&
+            (_stopFilter.isEmpty ||
+                _stopFilter.contains(p.gtfsStopId ?? p.stop)),
+      )
       .toList();
 
   @override
@@ -350,10 +390,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                       if (_monitored) _showNotificationPanel();
                     },
                   ),
-                  _HeaderAction(
-                    icon: Icons.share,
-                    onTap: _showShareSheet,
-                  ),
+                  _HeaderAction(icon: Icons.share, onTap: _showShareSheet),
                 ],
               ),
             ),
@@ -386,8 +423,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
               )
             else if (_passages == null)
               SliverFillRemaining(
-                  child: LoadingView(
-                      message: context.l10n.loadingPassages))
+                child: LoadingView(message: context.l10n.loadingPassages),
+              )
             else if (passages.isEmpty && navPassages.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -409,8 +446,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) =>
-                        _PassageCard(passage: passages[i], onTap: () => _openPassage(passages[i])),
+                    (context, i) => _PassageCard(
+                      passage: passages[i],
+                      onTap: () => _openPassage(passages[i]),
+                    ),
                     childCount: passages.length,
                   ),
                 ),
@@ -434,9 +473,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, i) => _PassageCard(
-                          passage: navPassages[i],
-                          navigation: true,
-                          onTap: () => _openPassage(navPassages[i])),
+                        passage: navPassages[i],
+                        navigation: true,
+                        onTap: () => _openPassage(navPassages[i]),
+                      ),
                       childCount: navPassages.length,
                     ),
                   ),
@@ -454,7 +494,9 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 0),
+                        horizontal: 12,
+                        vertical: 0,
+                      ),
                       child: Text(context.l10n.refresh),
                     ),
                   ),
@@ -541,7 +583,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         RegExp('sciopero', caseSensitive: false).hasMatch(_noticeHtml!)
             ? 'strike'
             : 'notice',
-        _noticeHtml!
+        _noticeHtml!,
       ));
     }
     if (notes.isEmpty) return const SizedBox.shrink();
@@ -561,7 +603,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: context.border),
               boxShadow: const [
-                BoxShadow(color: Colors.black12, blurRadius: 6)
+                BoxShadow(color: Colors.black12, blurRadius: 6),
               ],
             ),
             child: Badge(
@@ -581,16 +623,16 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.assignment_outlined,
-                  size: 20, color: context.ink),
+              Icon(Icons.assignment_outlined, size: 20, color: context.ink),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   context.l10n.board,
                   style: TextStyle(
-                      color: context.ink,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15),
+                    color: context.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
               ),
               InkWell(
@@ -613,9 +655,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                     : context.surface2,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: type == 'strike'
-                      ? AppColors.orange
-                      : context.border,
+                  color: type == 'strike' ? AppColors.orange : context.border,
                 ),
               ),
               child: Row(
@@ -626,9 +666,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                         ? Icons.warning_amber_rounded
                         : Icons.info_outline,
                     size: 18,
-                    color: type == 'strike'
-                        ? AppColors.orange
-                        : context.blue,
+                    color: type == 'strike' ? AppColors.orange : context.blue,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -675,8 +713,11 @@ class _FilterBox extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _FilterBox(
-      {required this.label, required this.selected, required this.onTap});
+  const _FilterBox({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -689,8 +730,7 @@ class _FilterBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? context.blue : context.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-              color: selected ? context.blue : context.border),
+          border: Border.all(color: selected ? context.blue : context.border),
         ),
         child: Text(
           label,
@@ -711,8 +751,11 @@ class _PassageCard extends StatelessWidget {
   final Passage passage;
   final bool navigation;
   final VoidCallback onTap;
-  const _PassageCard(
-      {required this.passage, this.navigation = false, required this.onTap});
+  const _PassageCard({
+    required this.passage,
+    this.navigation = false,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -725,21 +768,22 @@ class _PassageCard extends StatelessWidget {
     if (p.vehicleInfo != null) {
       vehicleText = progress?['boardingPassed'] == true
           ? context.l10n.vehiclePassed
-          : PassagesService.vehicleLabel(p.vehicleDistanceM,
-              detected: context.l10n.positionDetected,
-              at: context.l10n.atPreposition) +
-              ((progress?['stopsToBoarding'] as int? ?? 0) > 0
-                  ? context.l10n.stopsToBoarding(
-                      progress?['stopsToBoarding'] as int)
-                  : '');
+          : PassagesService.vehicleLabel(
+                  p.vehicleDistanceM,
+                  detected: context.l10n.positionDetected,
+                  at: context.l10n.atPreposition,
+                ) +
+                ((progress?['stopsToBoarding'] as int? ?? 0) > 0
+                    ? context.l10n.stopsToBoarding(
+                        progress?['stopsToBoarding'] as int,
+                      )
+                    : '');
     }
 
     return FutureBuilder<(Color, Color)>(
-      future: LineColors.badge(
-          navigation ? 'navigation' : 'bus', p.rawLine),
+      future: LineColors.badge(navigation ? 'navigation' : 'bus', p.rawLine),
       builder: (context, snap) {
-        final (bg, fg) = snap.data ??
-            LineColors.fallbackBadge(p.rawLine);
+        final (bg, fg) = snap.data ?? LineColors.fallbackBadge(p.rawLine);
         return AppCard(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -769,11 +813,10 @@ class _PassageCard extends StatelessWidget {
                     Text(
                       navigation
                           ? context.l10n.navigationLabel
-                          : context.l10n.atStop(p.stop.isEmpty
-                              ? p.gtfsStopId ?? ''
-                              : p.stop),
-                      style:
-                          TextStyle(color: context.muted, fontSize: 13),
+                          : context.l10n.atStop(
+                              p.stop.isEmpty ? p.gtfsStopId ?? '' : p.stop,
+                            ),
+                      style: TextStyle(color: context.muted, fontSize: 13),
                     ),
                     if (vehicleText != null)
                       Row(
@@ -791,7 +834,9 @@ class _PassageCard extends StatelessWidget {
                             child: Text(
                               vehicleText,
                               style: TextStyle(
-                                  color: context.green, fontSize: 12),
+                                color: context.green,
+                                fontSize: 12,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -847,8 +892,9 @@ class _NotificationPanelState extends State<_NotificationPanel> {
   @override
   void initState() {
     super.initState();
-    NotificationsService.getThreshold()
-        .then((v) => mounted ? setState(() => _threshold = v) : null);
+    NotificationsService.getThreshold().then(
+      (v) => mounted ? setState(() => _threshold = v) : null,
+    );
   }
 
   @override
@@ -860,14 +906,20 @@ class _NotificationPanelState extends State<_NotificationPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.notifDelays,
-                style: TextStyle(
-                    color: context.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18)),
+            const Align(alignment: Alignment.centerRight, child: CloseButton()),
+            Text(
+              context.l10n.notifDelays,
+              style: TextStyle(
+                color: context.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
             const SizedBox(height: 14),
-            Text(context.l10n.notifThreshold,
-                style: TextStyle(color: context.ink)),
+            Text(
+              context.l10n.notifThreshold,
+              style: TextStyle(color: context.ink),
+            ),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -885,7 +937,7 @@ class _NotificationPanelState extends State<_NotificationPanel> {
             ),
             const SizedBox(height: 12),
             Text(
-              context.l10n.notifExplain,
+              context.l10n.stopAlertsNote,
               style: TextStyle(color: context.muted, fontSize: 13),
             ),
           ],
@@ -894,7 +946,6 @@ class _NotificationPanelState extends State<_NotificationPanel> {
     );
   }
 }
-
 
 /// Minimal HTML → TextSpan renderer for the ACTV noticeboard
 /// (supports b/strong, i/em, br and entities).
@@ -909,21 +960,18 @@ List<InlineSpan> htmlToSpans(String html, Color base) {
       switch (tag) {
         case 'b':
         case 'strong':
-          stack.add(stack.last
-              .copyWith(fontWeight: FontWeight.w700));
+          stack.add(stack.last.copyWith(fontWeight: FontWeight.w700));
           break;
         case 'i':
         case 'em':
-          stack.add(stack.last
-              .copyWith(fontStyle: FontStyle.italic));
+          stack.add(stack.last.copyWith(fontStyle: FontStyle.italic));
           break;
         case 'br':
           spans.add(const TextSpan(text: '\n'));
           break;
         default:
           if (tag.startsWith('/')) break;
-          if (stack.length > 1 &&
-              (tok.startsWith('</') || tag.endsWith('/'))) {
+          if (stack.length > 1 && (tok.startsWith('</') || tag.endsWith('/'))) {
             if (tok.startsWith('</')) stack.removeLast();
           }
           break;
@@ -932,21 +980,22 @@ List<InlineSpan> htmlToSpans(String html, Color base) {
         stack.removeLast();
       }
     } else {
-      spans.add(TextSpan(
-        text: tok
-            .replaceAll('&amp;', '&')
-            .replaceAll('&lt;', '<')
-            .replaceAll('&gt;', '>')
-            .replaceAll('&quot;', '"')
-            .replaceAll('&#39;', "'")
-            .replaceAll('&nbsp;', ' '),
-        style: stack.last,
-      ));
+      spans.add(
+        TextSpan(
+          text: tok
+              .replaceAll('&amp;', '&')
+              .replaceAll('&lt;', '<')
+              .replaceAll('&gt;', '>')
+              .replaceAll('&quot;', '"')
+              .replaceAll('&#39;', "'")
+              .replaceAll('&nbsp;', ' '),
+          style: stack.last,
+        ),
+      );
     }
   }
   return spans;
 }
-
 
 class _LoadErrorText extends StatelessWidget {
   const _LoadErrorText();

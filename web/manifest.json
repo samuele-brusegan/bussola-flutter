@@ -1,11 +1,11 @@
 {
-    "name": "bussola",
-    "short_name": "bussola",
+    "name": "Bussolà",
+    "short_name": "Bussolà",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#006644",
+    "theme_color": "#006644",
+    "description": "Orari, percorsi e fermate ACTV a Venezia.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

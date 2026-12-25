@@ -13,6 +13,242 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Bussolà';
 
   @override
+  String get browserAlerts =>
+      'Browser reminders only appear while this page is open. Check holiday service.';
+
+  @override
+  String get allZones => 'All zones';
+
+  @override
+  String get nearStops => 'Nearby';
+
+  @override
+  String get onDevice => 'Preferences saved on this device';
+
+  @override
+  String get regularAlerts => 'Recurring alerts';
+
+  @override
+  String get watchStops => 'Stop alerts';
+
+  @override
+  String get addWatch => '+ Add route';
+
+  @override
+  String get whenAlerts => 'Days, times and alerts';
+
+  @override
+  String get beforeArrival => 'Notify before arrival';
+
+  @override
+  String get minimumDelay => 'Minimum delay';
+
+  @override
+  String get afterBus => 'Notify after departure';
+
+  @override
+  String get fromHour => 'From';
+
+  @override
+  String get toHour => 'Until';
+
+  @override
+  String get appearance => 'Appearance and language';
+
+  @override
+  String get helpData => 'Support and data';
+
+  @override
+  String get periodicActive =>
+      'Background checks enabled. Frequency depends on your device.';
+
+  @override
+  String get pushActive => 'Alerts active even when Bussolà is closed.';
+
+  @override
+  String get localAlerts => 'Stop alerts only while Bussolà is open.';
+
+  @override
+  String get filterLines => 'Comma-separated lines';
+
+  @override
+  String get lightMode => 'Light';
+
+  @override
+  String get darkMode => 'Dark';
+
+  @override
+  String get busOnly => 'Select a stop or pier.';
+
+  @override
+  String get saveSettings => 'Save';
+
+  @override
+  String get travelPrefs => 'Travel preferences';
+
+  @override
+  String get allServices => 'All services';
+
+  @override
+  String get preciseAlerts => 'Allow precise alarms';
+
+  @override
+  String get preciseReady => 'Precise timing enabled for new reminders.';
+
+  @override
+  String get browserConsent =>
+      'Web Push sends alarm times and recurrence to Bussolà. Without it, keep this page open.';
+
+  @override
+  String get homeRecent => 'Recent stops';
+
+  @override
+  String get homeHubs => 'Main connections';
+
+  @override
+  String get aboutHome => 'About Bussolà';
+
+  @override
+  String get editHome => 'Edit';
+
+  @override
+  String get activeRide => 'Current journey';
+
+  @override
+  String get followRide => 'Follow journey';
+
+  @override
+  String get endRide => 'End';
+
+  @override
+  String get rideWalk => 'Walk to';
+
+  @override
+  String get rideBoard => 'Board at';
+
+  @override
+  String get rideExit => 'Get off at';
+
+  @override
+  String get rideDone => 'Arrival at';
+
+  @override
+  String get rideRisk => 'Connection at risk';
+
+  @override
+  String get rideCancelled => 'Trip cancelled';
+
+  @override
+  String get ridePlan => 'Timetable';
+
+  @override
+  String get rideAgain => 'Replan from';
+
+  @override
+  String get duringTrip => 'During the ride';
+
+  @override
+  String get alightAlert => 'Alighting reminder';
+
+  @override
+  String get oneBefore => '1 stop before';
+
+  @override
+  String get twoBefore => '2 stops before';
+
+  @override
+  String get alightInfo =>
+      'Tap the bell beside your stop in trip details. The phone uses the estimated time at activation. Web Push uses live predictions.';
+
+  @override
+  String get outsideRide => 'Choose a later stop within the next four hours.';
+
+  @override
+  String get shortQuery => 'Stop, pier or code';
+
+  @override
+  String get routeWait => 'Wait';
+
+  @override
+  String get leaveNow => 'Leave now';
+
+  @override
+  String get earliestArrival => 'Earliest arrival';
+
+  @override
+  String get fewestChanges => 'Fewest transfers';
+
+  @override
+  String get routeDefault => 'Suggested';
+
+  @override
+  String get mapVehicles => 'Vehicles';
+
+  @override
+  String get homeQuery => 'Search stop, pier or code';
+
+  @override
+  String get homePlan => 'Find a route';
+
+  @override
+  String get allHomeStops => 'All stops';
+
+  @override
+  String get profileTab => 'Profile';
+
+  @override
+  String get travelAlerts => 'Trip reminders';
+
+  @override
+  String get remindMe => 'Remind me before departure';
+
+  @override
+  String get leadTime => 'Remind me in advance';
+
+  @override
+  String get weeklyTrip => 'Repeat weekly';
+
+  @override
+  String get onceTrip => 'This trip only';
+
+  @override
+  String get arriveBy => 'Arrive by';
+
+  @override
+  String get spareTime => 'Scheduled buffer';
+
+  @override
+  String get lateTime => 'Past your deadline';
+
+  @override
+  String get reminderNote =>
+      'Venice timetable. Check holiday service. Your device may delay alerts.';
+
+  @override
+  String get alertError =>
+      'Reminder not saved. Check time, device support and permissions.';
+
+  @override
+  String get alertSaved => 'Reminder saved';
+
+  @override
+  String get noReminders =>
+      'Open a route and select “Remind me before departure”.';
+
+  @override
+  String get stopAlertsNote =>
+      'Checked every minute while the app is active. Delay estimates require a reference timetable.';
+
+  @override
+  String get removeReminder => 'Delete reminder';
+
+  @override
+  String get checkTrip => 'Check departures before leaving';
+
+  @override
+  String get themeSetting => 'Theme';
+
+  @override
   String get navHome => 'Home';
 
   @override
@@ -246,7 +482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourMoreBody =>
-      'From here: routes with transfers, line schedules, delay statistics and trip search. The other features are in the \"More\" menu below.';
+      'From here: routes with transfers, line schedules, delay statistics and trip search. Manage your alerts in the Profile tab.';
 
   @override
   String get tourCtaTitle => 'Find a stop';
@@ -427,8 +663,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# stops',
-      one: '# stop',
+      other: '$count stops',
+      one: '$count stop',
     );
     return ' · $_temp0';
   }
@@ -546,8 +782,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# stops',
-      one: '# stop',
+      other: '$count stops',
+      one: '$count stop',
     );
     return ' · $_temp0';
   }
@@ -557,8 +793,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# transfers',
-      one: '# transfer',
+      other: '$count transfers',
+      one: '$count transfer',
       zero: 'Direct',
     );
     return '$_temp0';
@@ -636,8 +872,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# paths on the map',
-      one: '# path on the map',
+      other: '$count paths on the map',
+      one: '$count path on the map',
     );
     return '$_temp0';
   }
@@ -670,8 +906,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# trips',
-      one: '# trip',
+      other: '$count trips',
+      one: '$count trip',
     );
     return '$_temp0';
   }
@@ -771,6 +1007,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onTime => '· on time';
+
+  @override
+  String get nextStopLabel => 'Next stop';
 
   @override
   String nextStopIn(String name, int min) {
@@ -1034,8 +1273,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# trips',
-      one: '# trip',
+      other: '$count trips',
+      one: '$count trip',
     );
     return '$_temp0';
   }

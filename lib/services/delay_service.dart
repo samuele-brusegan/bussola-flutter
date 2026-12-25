@@ -18,7 +18,9 @@ class DelayService {
     final raw = prefs.getString(_key);
     if (raw == null) return [];
     try {
-      return [for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e)];
+      return [
+        for (final e in jsonDecode(raw) as List) Map<String, dynamic>.from(e),
+      ];
     } catch (_) {
       return [];
     }
@@ -42,8 +44,9 @@ class DelayService {
       'timestamp': DateTime.now().millisecondsSinceEpoch,
       'hour': DateTime.now().hour,
     });
-    final trimmed =
-        list.length > _max ? list.sublist(list.length - _max) : list;
+    final trimmed = list.length > _max
+        ? list.sublist(list.length - _max)
+        : list;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(trimmed));
   }
@@ -64,26 +67,22 @@ class DelayService {
   /// Records delays from realtime passages — port of
   /// `recordPassageDelays` (only `real:true`, delay ≥ 1 min).
   static Future<void> recordPassages(
-      List<Passage> passages, String stopId, String stopName) async {
+    List<Passage> passages,
+    String stopId,
+    String stopName,
+  ) async {
     for (final p in passages) {
       if (!p.real) continue;
-      final delay = parseDelayMinutes(p.time);
+      final delay = p.delayMinutes;
       if (delay == null || delay < 1) continue;
       await record(
         line: p.rawLine,
         destination: p.destination,
         stop: stopId,
         stopName: stopName,
-        delaySeconds: delay,
+        delaySeconds: delay * 60,
       );
     }
-  }
-
-  /// Delay in minutes from an ACTV time string ("4'", "12'").
-  static int? parseDelayMinutes(String? timeStr) {
-    if (timeStr == null || timeStr == 'departure') return null;
-    final m = RegExp(r'^(\d+)').firstMatch(timeStr);
-    return m == null ? null : int.parse(m.group(1)!);
   }
 
   static Future<void> clear() async {

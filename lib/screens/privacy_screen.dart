@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
+import '../services/notifications_service.dart';
+import '../widgets/active_journey.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_header.dart';
@@ -24,6 +26,8 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     final keepUrl = prefs.getString('api_base_url');
     final keepTheme = prefs.getString('theme_mode');
     final keepLocale = prefs.getString('app_locale');
+    await NotificationsService.clearAlerts();
+    await setJourney(null);
     await prefs.clear();
     if (keepUrl != null) await prefs.setString('api_base_url', keepUrl);
     if (keepTheme != null) await prefs.setString('theme_mode', keepTheme);
@@ -31,18 +35,16 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       await prefs.setString('app_locale', keepLocale);
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.localDataCleared)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.localDataCleared)));
     }
   }
 
   Future<void> _saveUrl() async {
     await ApiClient.setBaseUrl(_urlController.text.trim());
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.apiServerUpdated)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.apiServerUpdated)));
     }
   }
 
@@ -82,18 +84,19 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: () async {
-                            final prefs = await SharedPreferences
-                                .getInstance();
+                            final prefs = await SharedPreferences.getInstance();
                             await prefs.remove('cookie_consent_accepted');
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(SnackBar(
-                                      content: Text(context.l10n
-                                          .cookieConsentRevoked)));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    context.l10n.cookieConsentRevoked,
+                                  ),
+                                ),
+                              );
                             }
                           },
-                          child:
-                              Text(context.l10n.revokeCookieConsent),
+                          child: Text(context.l10n.revokeCookieConsent),
                         ),
                       ),
                       const SizedBox(height: 14),

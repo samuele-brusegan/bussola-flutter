@@ -104,6 +104,462 @@ abstract class AppLocalizations {
   /// **'Bussolà'**
   String get appTitle;
 
+  /// No description provided for @browserAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Nel browser gli avvisi compaiono solo con la pagina aperta. Verifica le corse nei festivi.'**
+  String get browserAlerts;
+
+  /// No description provided for @allZones.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutte le zone'**
+  String get allZones;
+
+  /// No description provided for @nearStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Vicine'**
+  String get nearStops;
+
+  /// No description provided for @onDevice.
+  ///
+  /// In it, this message translates to:
+  /// **'Preferenze salvate su questo dispositivo'**
+  String get onDevice;
+
+  /// No description provided for @regularAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisi periodici'**
+  String get regularAlerts;
+
+  /// No description provided for @watchStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisi alle fermate'**
+  String get watchStops;
+
+  /// No description provided for @addWatch.
+  ///
+  /// In it, this message translates to:
+  /// **'+ Aggiungi tratta'**
+  String get addWatch;
+
+  /// No description provided for @whenAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorni, orari e tipi di avviso'**
+  String get whenAlerts;
+
+  /// No description provided for @beforeArrival.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisami prima dell’arrivo'**
+  String get beforeArrival;
+
+  /// No description provided for @minimumDelay.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo minimo'**
+  String get minimumDelay;
+
+  /// No description provided for @afterBus.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisami dopo il passaggio'**
+  String get afterBus;
+
+  /// No description provided for @fromHour.
+  ///
+  /// In it, this message translates to:
+  /// **'Dalle'**
+  String get fromHour;
+
+  /// No description provided for @toHour.
+  ///
+  /// In it, this message translates to:
+  /// **'Alle'**
+  String get toHour;
+
+  /// No description provided for @appearance.
+  ///
+  /// In it, this message translates to:
+  /// **'Aspetto e lingua'**
+  String get appearance;
+
+  /// No description provided for @helpData.
+  ///
+  /// In it, this message translates to:
+  /// **'Assistenza e dati'**
+  String get helpData;
+
+  /// No description provided for @periodicActive.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlli in background attivi. La frequenza dipende dal dispositivo.'**
+  String get periodicActive;
+
+  /// No description provided for @pushActive.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisi attivi anche con Bussolà chiusa.'**
+  String get pushActive;
+
+  /// No description provided for @localAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisi alle fermate solo con Bussolà aperta.'**
+  String get localAlerts;
+
+  /// No description provided for @filterLines.
+  ///
+  /// In it, this message translates to:
+  /// **'Linee separate da virgole'**
+  String get filterLines;
+
+  /// No description provided for @lightMode.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiaro'**
+  String get lightMode;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In it, this message translates to:
+  /// **'Scuro'**
+  String get darkMode;
+
+  /// No description provided for @busOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Seleziona una fermata o un imbarcadero.'**
+  String get busOnly;
+
+  /// No description provided for @saveSettings.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva'**
+  String get saveSettings;
+
+  /// No description provided for @travelPrefs.
+  ///
+  /// In it, this message translates to:
+  /// **'Preferenze di viaggio'**
+  String get travelPrefs;
+
+  /// No description provided for @allServices.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i mezzi'**
+  String get allServices;
+
+  /// No description provided for @preciseAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Consenti sveglie precise'**
+  String get preciseAlerts;
+
+  /// No description provided for @preciseReady.
+  ///
+  /// In it, this message translates to:
+  /// **'Orario preciso attivo per i nuovi promemoria.'**
+  String get preciseReady;
+
+  /// No description provided for @browserConsent.
+  ///
+  /// In it, this message translates to:
+  /// **'Per avvisarti a pagina chiusa, Web Push invia a Bussolà orario e ripetizione del promemoria. Senza autorizzazione tieni la pagina aperta.'**
+  String get browserConsent;
+
+  /// No description provided for @homeRecent.
+  ///
+  /// In it, this message translates to:
+  /// **'Fermate recenti'**
+  String get homeRecent;
+
+  /// No description provided for @homeHubs.
+  ///
+  /// In it, this message translates to:
+  /// **'Collegamenti principali'**
+  String get homeHubs;
+
+  /// No description provided for @aboutHome.
+  ///
+  /// In it, this message translates to:
+  /// **'Informazioni su Bussolà'**
+  String get aboutHome;
+
+  /// No description provided for @editHome.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica'**
+  String get editHome;
+
+  /// No description provided for @activeRide.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggio in corso'**
+  String get activeRide;
+
+  /// No description provided for @followRide.
+  ///
+  /// In it, this message translates to:
+  /// **'Segui il viaggio'**
+  String get followRide;
+
+  /// No description provided for @endRide.
+  ///
+  /// In it, this message translates to:
+  /// **'Termina'**
+  String get endRide;
+
+  /// No description provided for @rideWalk.
+  ///
+  /// In it, this message translates to:
+  /// **'Cammina fino a'**
+  String get rideWalk;
+
+  /// No description provided for @rideBoard.
+  ///
+  /// In it, this message translates to:
+  /// **'Sali a'**
+  String get rideBoard;
+
+  /// No description provided for @rideExit.
+  ///
+  /// In it, this message translates to:
+  /// **'Scendi a'**
+  String get rideExit;
+
+  /// No description provided for @rideDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo a'**
+  String get rideDone;
+
+  /// No description provided for @rideRisk.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambio a rischio'**
+  String get rideRisk;
+
+  /// No description provided for @rideCancelled.
+  ///
+  /// In it, this message translates to:
+  /// **'Corsa cancellata'**
+  String get rideCancelled;
+
+  /// No description provided for @ridePlan.
+  ///
+  /// In it, this message translates to:
+  /// **'Orario programmato'**
+  String get ridePlan;
+
+  /// No description provided for @rideAgain.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricalcola da'**
+  String get rideAgain;
+
+  /// No description provided for @duringTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Durante la corsa'**
+  String get duringTrip;
+
+  /// No description provided for @alightAlert.
+  ///
+  /// In it, this message translates to:
+  /// **'Avviso di discesa'**
+  String get alightAlert;
+
+  /// No description provided for @oneBefore.
+  ///
+  /// In it, this message translates to:
+  /// **'1 fermata prima'**
+  String get oneBefore;
+
+  /// No description provided for @twoBefore.
+  ///
+  /// In it, this message translates to:
+  /// **'2 fermate prima'**
+  String get twoBefore;
+
+  /// No description provided for @alightInfo.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca la campanella accanto alla fermata nella corsa. Il telefono usa la stima al momento dell’attivazione. Web Push usa le previsioni in tempo reale.'**
+  String get alightInfo;
+
+  /// No description provided for @outsideRide.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli una fermata successiva entro le prossime quattro ore.'**
+  String get outsideRide;
+
+  /// No description provided for @shortQuery.
+  ///
+  /// In it, this message translates to:
+  /// **'Fermata, pontile o codice'**
+  String get shortQuery;
+
+  /// No description provided for @routeWait.
+  ///
+  /// In it, this message translates to:
+  /// **'Attesa'**
+  String get routeWait;
+
+  /// No description provided for @leaveNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Parti ora'**
+  String get leaveNow;
+
+  /// No description provided for @earliestArrival.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo più vicino'**
+  String get earliestArrival;
+
+  /// No description provided for @fewestChanges.
+  ///
+  /// In it, this message translates to:
+  /// **'Meno cambi'**
+  String get fewestChanges;
+
+  /// No description provided for @routeDefault.
+  ///
+  /// In it, this message translates to:
+  /// **'Consigliati'**
+  String get routeDefault;
+
+  /// No description provided for @mapVehicles.
+  ///
+  /// In it, this message translates to:
+  /// **'Mezzi'**
+  String get mapVehicles;
+
+  /// No description provided for @homeQuery.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca fermata, imbarcadero o codice'**
+  String get homeQuery;
+
+  /// No description provided for @homePlan.
+  ///
+  /// In it, this message translates to:
+  /// **'Trova percorso'**
+  String get homePlan;
+
+  /// No description provided for @allHomeStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutte le fermate'**
+  String get allHomeStops;
+
+  /// No description provided for @profileTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Profilo'**
+  String get profileTab;
+
+  /// No description provided for @travelAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria di viaggio'**
+  String get travelAlerts;
+
+  /// No description provided for @remindMe.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvisami prima di partire'**
+  String get remindMe;
+
+  /// No description provided for @leadTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Anticipo'**
+  String get leadTime;
+
+  /// No description provided for @weeklyTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripeti ogni settimana'**
+  String get weeklyTrip;
+
+  /// No description provided for @onceTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo questo viaggio'**
+  String get onceTrip;
+
+  /// No description provided for @arriveBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo entro'**
+  String get arriveBy;
+
+  /// No description provided for @spareTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Margine previsto'**
+  String get spareTime;
+
+  /// No description provided for @lateTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Oltre l’orario richiesto'**
+  String get lateTime;
+
+  /// No description provided for @reminderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari programmati di Venezia. Verifica le corse nei festivi. Il dispositivo può ritardare l’avviso.'**
+  String get reminderNote;
+
+  /// No description provided for @alertError.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria non salvato. Controlla orario, supporto e autorizzazioni del dispositivo.'**
+  String get alertError;
+
+  /// No description provided for @alertSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria salvato'**
+  String get alertSaved;
+
+  /// No description provided for @noReminders.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri un percorso e scegli «Avvisami prima di partire».'**
+  String get noReminders;
+
+  /// No description provided for @stopAlertsNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Controllo ogni minuto con l’app attiva. Il ritardo è stimato solo quando è disponibile un orario di riferimento.'**
+  String get stopAlertsNote;
+
+  /// No description provided for @removeReminder.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina promemoria'**
+  String get removeReminder;
+
+  /// No description provided for @checkTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla i passaggi prima di partire'**
+  String get checkTrip;
+
+  /// No description provided for @themeSetting.
+  ///
+  /// In it, this message translates to:
+  /// **'Tema'**
+  String get themeSetting;
+
   /// No description provided for @navHome.
   ///
   /// In it, this message translates to:
@@ -545,7 +1001,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourMoreBody.
   ///
   /// In it, this message translates to:
-  /// **'Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Le altre funzioni sono nel menu \"Altro\" in basso.'**
+  /// **'Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Puoi gestire gli avvisi nella scheda Profilo.'**
   String get tourMoreBody;
 
   /// No description provided for @tourCtaTitle.
@@ -887,7 +1343,7 @@ abstract class AppLocalizations {
   /// No description provided for @stopsToBoarding.
   ///
   /// In it, this message translates to:
-  /// **' · {count, plural, =1{# fermata} other{# fermate}}'**
+  /// **' · {count, plural, =1{{count} fermata} other{{count} fermate}}'**
   String stopsToBoarding(int count);
 
   /// No description provided for @unknownDestination.
@@ -1091,13 +1547,13 @@ abstract class AppLocalizations {
   /// No description provided for @stopsCount.
   ///
   /// In it, this message translates to:
-  /// **' · {count, plural, =1{# fermata} other{# fermate}}'**
+  /// **' · {count, plural, =1{{count} fermata} other{{count} fermate}}'**
   String stopsCount(int count);
 
   /// No description provided for @transfersCount.
   ///
   /// In it, this message translates to:
-  /// **'{count, plural, =0{Diretto} =1{# cambio} other{# cambi}}'**
+  /// **'{count, plural, =0{Diretto} =1{{count} cambio} other{{count} cambi}}'**
   String transfersCount(int count);
 
   /// No description provided for @details.
@@ -1223,7 +1679,7 @@ abstract class AppLocalizations {
   /// No description provided for @pathsOnMap.
   ///
   /// In it, this message translates to:
-  /// **'{count, plural, =1{# percorso sulla mappa} other{# percorsi sulla mappa}}'**
+  /// **'{count, plural, =1{{count} percorso sulla mappa} other{{count} percorsi sulla mappa}}'**
   String pathsOnMap(int count);
 
   /// No description provided for @showStops.
@@ -1441,6 +1897,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'· in orario'**
   String get onTime;
+
+  /// No description provided for @nextStopLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Prossima fermata'**
+  String get nextStopLabel;
 
   /// No description provided for @nextStopIn.
   ///
@@ -1925,7 +2387,7 @@ abstract class AppLocalizations {
   /// No description provided for @lmLineTripsCount.
   ///
   /// In it, this message translates to:
-  /// **'{count, plural, =1{# corsa} other{# corse}}'**
+  /// **'{count, plural, =1{{count} corsa} other{{count} corse}}'**
   String lmLineTripsCount(int count);
 
   /// No description provided for @myPosition.

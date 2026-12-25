@@ -11,17 +11,21 @@ import '../utils.dart';
 import '../widgets/app_header.dart';
 import '../widgets/cards.dart';
 import 'route_results_screen.dart';
+import '../widgets/trip_alert.dart';
+import '../widgets/active_journey.dart';
 
 /// Port of `/route-details` (routeDetails.js): full legs timeline,
 /// map modal, "parti da qui" hint, save to favorite_routes.
 class RouteDetailsScreen extends StatefulWidget {
   final PlannedRoute route;
+  final DateTime day;
   final Map<String, dynamic> origin;
   final Map<String, dynamic> destination;
 
   const RouteDetailsScreen({
     super.key,
     required this.route,
+    required this.day,
     required this.origin,
     required this.destination,
   });
@@ -40,8 +44,10 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
   void initState() {
     super.initState();
     Storage.setJson('selected_route', widget.route.raw);
-    FavoriteRoutesService.isFavorite(widget.origin, widget.destination)
-        .then((v) => mounted ? setState(() => _saved = v) : null);
+    FavoriteRoutesService.isFavorite(
+      widget.origin,
+      widget.destination,
+    ).then((v) => mounted ? setState(() => _saved = v) : null);
     _checkProximity();
   }
 
@@ -53,26 +59,34 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
     final pos = await StopsService.locate();
     if (pos == null || !mounted) return;
     final d = getDist(
-        pos.latitude,
-        pos.longitude,
-        (lat as num).toDouble(),
-        (lng as num).toDouble());
+      pos.latitude,
+      pos.longitude,
+      (lat as num).toDouble(),
+      (lng as num).toDouble(),
+    );
     if (d <= 500) setState(() => _nearOrigin = true);
   }
 
   Future<void> _toggleSave() async {
     final now = await FavoriteRoutesService.toggle(
-        widget.origin, widget.destination,
-        line: widget.route.legs
-            .firstWhere((l) => l.type != 'walking',
-                orElse: () => widget.route.legs.first)
-            .line);
+      widget.origin,
+      widget.destination,
+      line: widget.route.legs
+          .firstWhere(
+            (l) => l.type != 'walking',
+            orElse: () => widget.route.legs.first,
+          )
+          .line,
+    );
     if (mounted) {
       setState(() => _saved = now);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(now
-              ? context.l10n.routeSaved
-              : context.l10n.routeRemoved)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            now ? context.l10n.routeSaved : context.l10n.routeRemoved,
+          ),
+        ),
+      );
     }
   }
 
@@ -93,8 +107,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
           SliverToBoxAdapter(
             child: AppHeader(
               showBack: true,
-              title:
-                  '${_short(r.departureTime)} → ${_short(r.arrivalTime)}',
+              title: '${_short(r.departureTime)} → ${_short(r.arrivalTime)}',
               subtitle:
                   '${r.duration} min · ${widget.origin['name']} → ${widget.destination['name']}',
             ),
@@ -109,8 +122,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        Icon(Icons.near_me,
-                            color: context.green, size: 20),
+                        Icon(Icons.near_me, color: context.green, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -121,6 +133,34 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                       ],
                     ),
                   ),
+                if (r.legs.isNotEmpty)
+                  FilledButton.icon(
+                    icon: const Icon(Icons.navigation_outlined),
+                    label: Text(context.l10n.followRide),
+                    onPressed: () async {
+                      await setJourney({
+                        'date': widget.day.toIso8601String().substring(0, 10),
+                        'origin': widget.origin,
+                        'destination': widget.destination,
+                        'route': r.raw,
+                      });
+                      if (context.mounted) {
+                        Navigator.of(context)
+                            .popUntil((route) => route.isFirst);
+                      }
+                    },
+                  ),
+                TripAlert(
+                  day: widget.day,
+                  departure: _short(r.departureTime),
+                  arrival: _short(r.arrivalTime),
+                  route:
+                      '${widget.origin['name']} → ${widget.destination['name']}',
+                  lines: r.legs
+                      .where((leg) => leg.line.isNotEmpty)
+                      .map((leg) => leg.line)
+                      .join(' → '),
+                ),
                 RouteTimeline(route: r, short: _short),
                 const SizedBox(height: 12),
                 Row(
@@ -128,10 +168,10 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _toggleSave,
-                        icon: Icon(
-                            _saved ? Icons.star : Icons.star_border),
+                        icon: Icon(_saved ? Icons.star : Icons.star_border),
                         label: Text(
-                            _saved ? context.l10n.saved : context.l10n.saveRoute),
+                          _saved ? context.l10n.saved : context.l10n.saveRoute,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -166,7 +206,8 @@ class _RouteMapModal extends StatelessWidget {
     for (final leg in route.legs) {
       for (final key in ['origin', 'destination']) {
         final s = leg.raw['${key}_lat'] ?? leg.raw['${key}Lat'];
-        final o = leg.raw['${key}_lon'] ??
+        final o =
+            leg.raw['${key}_lon'] ??
             leg.raw['${key}_lng'] ??
             leg.raw['${key}Lng'];
         if (s is num && o is num) {
@@ -189,8 +230,7 @@ class _RouteMapModal extends StatelessWidget {
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
         color: context.surface,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       ),
       child: Column(
         children: [
@@ -199,11 +239,14 @@ class _RouteMapModal extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(context.l10n.yourRoute,
-                      style: TextStyle(
-                          color: context.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 17)),
+                  child: Text(
+                    context.l10n.yourRoute,
+                    style: TextStyle(
+                      color: context.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                    ),
+                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
@@ -215,10 +258,12 @@ class _RouteMapModal extends StatelessWidget {
           Expanded(
             child: FlutterMap(
               options: MapOptions(
+                backgroundColor: context.surface,
                 initialCameraFit: points.length > 1
                     ? CameraFit.bounds(
                         bounds: LatLngBounds.fromPoints(points),
-                        padding: const EdgeInsets.all(40))
+                        padding: const EdgeInsets.all(40),
+                      )
                     : null,
                 initialCenter: points.isNotEmpty
                     ? points.first
@@ -227,34 +272,37 @@ class _RouteMapModal extends StatelessWidget {
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  tileBuilder: mapTile,
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'it.brusegan.bussola',
                 ),
                 if (points.length > 1)
-                  PolylineLayer(polylines: [
-                    Polyline(
-                      points: points,
-                      color: context.blue,
-                      strokeWidth: 4,
-                    ),
-                  ]),
-                MarkerLayer(markers: [
-                  for (final p in markers)
-                    Marker(
-                      point: p,
-                      width: 10,
-                      height: 10,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: context.blue, width: 2),
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: points,
+                        color: context.blue,
+                        strokeWidth: 4,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    for (final p in markers)
+                      Marker(
+                        point: p,
+                        width: 10,
+                        height: 10,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: context.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: context.blue, width: 2),
+                          ),
                         ),
                       ),
-                    ),
-                ]),
+                  ],
+                ),
               ],
             ),
           ),

@@ -13,6 +13,243 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appTitle => 'Bussolà';
 
   @override
+  String get browserAlerts =>
+      'Nel browser gli avvisi compaiono solo con la pagina aperta. Verifica le corse nei festivi.';
+
+  @override
+  String get allZones => 'Tutte le zone';
+
+  @override
+  String get nearStops => 'Vicine';
+
+  @override
+  String get onDevice => 'Preferenze salvate su questo dispositivo';
+
+  @override
+  String get regularAlerts => 'Avvisi periodici';
+
+  @override
+  String get watchStops => 'Avvisi alle fermate';
+
+  @override
+  String get addWatch => '+ Aggiungi tratta';
+
+  @override
+  String get whenAlerts => 'Giorni, orari e tipi di avviso';
+
+  @override
+  String get beforeArrival => 'Avvisami prima dell’arrivo';
+
+  @override
+  String get minimumDelay => 'Ritardo minimo';
+
+  @override
+  String get afterBus => 'Avvisami dopo il passaggio';
+
+  @override
+  String get fromHour => 'Dalle';
+
+  @override
+  String get toHour => 'Alle';
+
+  @override
+  String get appearance => 'Aspetto e lingua';
+
+  @override
+  String get helpData => 'Assistenza e dati';
+
+  @override
+  String get periodicActive =>
+      'Controlli in background attivi. La frequenza dipende dal dispositivo.';
+
+  @override
+  String get pushActive => 'Avvisi attivi anche con Bussolà chiusa.';
+
+  @override
+  String get localAlerts => 'Avvisi alle fermate solo con Bussolà aperta.';
+
+  @override
+  String get filterLines => 'Linee separate da virgole';
+
+  @override
+  String get lightMode => 'Chiaro';
+
+  @override
+  String get darkMode => 'Scuro';
+
+  @override
+  String get busOnly => 'Seleziona una fermata o un imbarcadero.';
+
+  @override
+  String get saveSettings => 'Salva';
+
+  @override
+  String get travelPrefs => 'Preferenze di viaggio';
+
+  @override
+  String get allServices => 'Tutti i mezzi';
+
+  @override
+  String get preciseAlerts => 'Consenti sveglie precise';
+
+  @override
+  String get preciseReady => 'Orario preciso attivo per i nuovi promemoria.';
+
+  @override
+  String get browserConsent =>
+      'Per avvisarti a pagina chiusa, Web Push invia a Bussolà orario e ripetizione del promemoria. Senza autorizzazione tieni la pagina aperta.';
+
+  @override
+  String get homeRecent => 'Fermate recenti';
+
+  @override
+  String get homeHubs => 'Collegamenti principali';
+
+  @override
+  String get aboutHome => 'Informazioni su Bussolà';
+
+  @override
+  String get editHome => 'Modifica';
+
+  @override
+  String get activeRide => 'Viaggio in corso';
+
+  @override
+  String get followRide => 'Segui il viaggio';
+
+  @override
+  String get endRide => 'Termina';
+
+  @override
+  String get rideWalk => 'Cammina fino a';
+
+  @override
+  String get rideBoard => 'Sali a';
+
+  @override
+  String get rideExit => 'Scendi a';
+
+  @override
+  String get rideDone => 'Arrivo a';
+
+  @override
+  String get rideRisk => 'Cambio a rischio';
+
+  @override
+  String get rideCancelled => 'Corsa cancellata';
+
+  @override
+  String get ridePlan => 'Orario programmato';
+
+  @override
+  String get rideAgain => 'Ricalcola da';
+
+  @override
+  String get duringTrip => 'Durante la corsa';
+
+  @override
+  String get alightAlert => 'Avviso di discesa';
+
+  @override
+  String get oneBefore => '1 fermata prima';
+
+  @override
+  String get twoBefore => '2 fermate prima';
+
+  @override
+  String get alightInfo =>
+      'Tocca la campanella accanto alla fermata nella corsa. Il telefono usa la stima al momento dell’attivazione. Web Push usa le previsioni in tempo reale.';
+
+  @override
+  String get outsideRide =>
+      'Scegli una fermata successiva entro le prossime quattro ore.';
+
+  @override
+  String get shortQuery => 'Fermata, pontile o codice';
+
+  @override
+  String get routeWait => 'Attesa';
+
+  @override
+  String get leaveNow => 'Parti ora';
+
+  @override
+  String get earliestArrival => 'Arrivo più vicino';
+
+  @override
+  String get fewestChanges => 'Meno cambi';
+
+  @override
+  String get routeDefault => 'Consigliati';
+
+  @override
+  String get mapVehicles => 'Mezzi';
+
+  @override
+  String get homeQuery => 'Cerca fermata, imbarcadero o codice';
+
+  @override
+  String get homePlan => 'Trova percorso';
+
+  @override
+  String get allHomeStops => 'Tutte le fermate';
+
+  @override
+  String get profileTab => 'Profilo';
+
+  @override
+  String get travelAlerts => 'Promemoria di viaggio';
+
+  @override
+  String get remindMe => 'Avvisami prima di partire';
+
+  @override
+  String get leadTime => 'Anticipo';
+
+  @override
+  String get weeklyTrip => 'Ripeti ogni settimana';
+
+  @override
+  String get onceTrip => 'Solo questo viaggio';
+
+  @override
+  String get arriveBy => 'Arrivo entro';
+
+  @override
+  String get spareTime => 'Margine previsto';
+
+  @override
+  String get lateTime => 'Oltre l’orario richiesto';
+
+  @override
+  String get reminderNote =>
+      'Orari programmati di Venezia. Verifica le corse nei festivi. Il dispositivo può ritardare l’avviso.';
+
+  @override
+  String get alertError =>
+      'Promemoria non salvato. Controlla orario, supporto e autorizzazioni del dispositivo.';
+
+  @override
+  String get alertSaved => 'Promemoria salvato';
+
+  @override
+  String get noReminders =>
+      'Apri un percorso e scegli «Avvisami prima di partire».';
+
+  @override
+  String get stopAlertsNote =>
+      'Controllo ogni minuto con l’app attiva. Il ritardo è stimato solo quando è disponibile un orario di riferimento.';
+
+  @override
+  String get removeReminder => 'Elimina promemoria';
+
+  @override
+  String get checkTrip => 'Controlla i passaggi prima di partire';
+
+  @override
+  String get themeSetting => 'Tema';
+
+  @override
   String get navHome => 'Home';
 
   @override
@@ -246,7 +483,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tourMoreBody =>
-      'Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Le altre funzioni sono nel menu \"Altro\" in basso.';
+      'Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Puoi gestire gli avvisi nella scheda Profilo.';
 
   @override
   String get tourCtaTitle => 'Cerca una fermata';
@@ -428,8 +665,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# fermate',
-      one: '# fermata',
+      other: '$count fermate',
+      one: '$count fermata',
     );
     return ' · $_temp0';
   }
@@ -548,8 +785,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# fermate',
-      one: '# fermata',
+      other: '$count fermate',
+      one: '$count fermata',
     );
     return ' · $_temp0';
   }
@@ -559,8 +796,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# cambi',
-      one: '# cambio',
+      other: '$count cambi',
+      one: '$count cambio',
       zero: 'Diretto',
     );
     return '$_temp0';
@@ -637,8 +874,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# percorsi sulla mappa',
-      one: '# percorso sulla mappa',
+      other: '$count percorsi sulla mappa',
+      one: '$count percorso sulla mappa',
     );
     return '$_temp0';
   }
@@ -766,6 +1003,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onTime => '· in orario';
+
+  @override
+  String get nextStopLabel => 'Prossima fermata';
 
   @override
   String nextStopIn(String name, int min) {
@@ -1029,8 +1269,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# corse',
-      one: '# corsa',
+      other: '$count corse',
+      one: '$count corsa',
     );
     return '$_temp0';
   }

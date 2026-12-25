@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/transit_icon.dart';
 import 'package:intl/intl.dart';
 
 import '../api/api_client.dart';
@@ -632,7 +633,7 @@ class _TripFinderScreenState extends State<TripFinderScreen> {
               size: 20,
             ),
             const SizedBox(width: 10),
-            Icon(Icons.directions_bus, color: context.green),
+            TransitIcon(color: context.green),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

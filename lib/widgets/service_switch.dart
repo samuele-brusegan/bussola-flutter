@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'transit_icon.dart';
+
 import '../theme/app_theme.dart';
 
 /// Two-button icon service switch (bus / vaporetto), matching the web app's
@@ -27,8 +29,7 @@ class ServiceSwitch extends StatelessWidget {
       return;
     }
     onChanged(switch (mode) {
-      'both' =>
-        service == 'navigation' ? 'automobilistico' : 'navigation',
+      'both' => service == 'navigation' ? 'automobilistico' : 'navigation',
       _ => mode == service ? mode : 'both',
     });
   }
@@ -44,24 +45,24 @@ class ServiceSwitch extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _btn(context, Icons.directions_bus, 'automobilistico'),
+          _btn(context, 'automobilistico'),
           Container(width: 1, height: 24, color: context.border),
-          _btn(context, Icons.directions_boat, 'navigation'),
+          _btn(context, 'navigation'),
         ],
       ),
     );
   }
 
-  Widget _btn(BuildContext context, IconData icon, String service) {
+  Widget _btn(BuildContext context, String service) {
     final active = _active(service);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => _tap(service),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Icon(
-          icon,
-          size: 20,
+        child: TransitIcon(
+          boat: service == 'navigation',
+          size: 24,
           color: active ? context.blue : context.muted,
         ),
       ),

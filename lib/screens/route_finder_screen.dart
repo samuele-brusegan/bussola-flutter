@@ -9,6 +9,7 @@ import '../widgets/app_header.dart';
 import '../widgets/cards.dart';
 import 'route_results_screen.dart';
 import 'stop_picker_sheet.dart';
+import 'trip_finder_screen.dart';
 
 /// Port of `/route-finder` (routeFinder.js): selection cards, swap,
 /// options (date/time/optimize/ritorno), favorite routes, persisted state.
@@ -26,6 +27,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   TimeOfDay _time = TimeOfDay.now();
   String _optimize = 'time';
   bool _return = false;
+  TimeOfDay? _deadline;
   TimeOfDay? _returnTime;
   bool _optionsOpen = false;
   List<Map<String, dynamic>> _favRoutes = [];
@@ -54,8 +56,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
         _origin = RoutePoint.fromJson(Map<String, dynamic>.from(o));
       }
       if (d is Map) {
-        _destination =
-            RoutePoint.fromJson(Map<String, dynamic>.from(d));
+        _destination = RoutePoint.fromJson(Map<String, dynamic>.from(d));
       }
       if (optimize != null) _optimize = optimize;
       _return = ret;
@@ -65,14 +66,16 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       if (timeStr != null) {
         final p = timeStr.split(':');
         _time = TimeOfDay(
-            hour: int.tryParse(p[0]) ?? 0,
-            minute: int.tryParse(p[1]) ?? 0);
+          hour: int.tryParse(p[0]) ?? 0,
+          minute: int.tryParse(p[1]) ?? 0,
+        );
       }
       if (retTime != null) {
         final p = retTime.split(':');
         _returnTime = TimeOfDay(
-            hour: int.tryParse(p[0]) ?? 0,
-            minute: int.tryParse(p[1]) ?? 0);
+          hour: int.tryParse(p[0]) ?? 0,
+          minute: int.tryParse(p[1]) ?? 0,
+        );
       }
     });
   }
@@ -82,26 +85,29 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       await Storage.setJson(Storage.routeOrigin, _origin!.toJson());
     }
     if (_destination != null) {
-      await Storage.setJson(
-          Storage.routeDestination, _destination!.toJson());
+      await Storage.setJson(Storage.routeDestination, _destination!.toJson());
     }
-    await Storage.setString(Storage.routeDepartureDate,
-        DateFormat('yyyy-MM-dd').format(_date));
     await Storage.setString(
-        Storage.routeDepartureTime, _fmtTime(_time));
+      Storage.routeDepartureDate,
+      DateFormat('yyyy-MM-dd').format(_date),
+    );
+    await Storage.setString(Storage.routeDepartureTime, _fmtTime(_time));
     await Storage.setString(Storage.routeOptimize, _optimize);
     await Storage.setBool(Storage.routeReturnTrip, _return);
     if (_returnTime != null) {
-      await Storage.setString(
-          Storage.routeReturnTime, _fmtTime(_returnTime!));
+      await Storage.setString(Storage.routeReturnTime, _fmtTime(_returnTime!));
     }
-    await Storage.setString(Storage.routeLastUsedAt,
-        '${DateTime.now().millisecondsSinceEpoch}');
+    await Storage.setString(
+      Storage.routeLastUsedAt,
+      '${DateTime.now().millisecondsSinceEpoch}',
+    );
   }
 
   Future<void> _pickStation(bool isOrigin) async {
-    final p = await showStationSelector(context,
-        type: isOrigin ? 'origin' : 'destination');
+    final p = await showStationSelector(
+      context,
+      type: isOrigin ? 'origin' : 'destination',
+    );
     if (p == null) return;
     setState(() {
       if (isOrigin) {
@@ -114,10 +120,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   }
 
   void _swap() => setState(() {
-        final t = _origin;
-        _origin = _destination;
-        _destination = t;
-      });
+    final t = _origin;
+    _origin = _destination;
+    _destination = t;
+  });
 
   Future<void> _pickDate() async {
     final d = await showDatePicker(
@@ -147,10 +153,8 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
 
   Future<void> _search() async {
     if (_origin == null || _destination == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(context.l10n.selectOriginDest)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.selectOriginDest)));
       return;
     }
     await _save();
@@ -163,6 +167,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
           destination: _destination!.toJson(),
           date: _date,
           time: _time,
+          deadline: _deadline,
           optimize: _optimize,
           returnTime: _return ? _returnTime : null,
         ),
@@ -178,50 +183,134 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: AppHeader(title: context.l10n.findRouteTitle),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                if (_favRoutes.isNotEmpty) ...[
-                  SectionLabel(context.l10n.favRoutes),
-                  const SizedBox(height: 8),
-                  for (final r in _favRoutes) _favRouteTile(r),
-                  const SizedBox(height: 12),
-                ],
-                _SelectionCard(
-                  icon: Icons.trip_origin,
-                  label: context.l10n.departure,
-                  value: _origin?.name ?? context.l10n.selectDeparture,
-                  selected: _origin != null,
-                  onTap: () => _pickStation(true),
-                ),
-                Center(
-                  child: IconButton(
-                    onPressed: _swap,
-                    icon: Icon(Icons.swap_vert,
-                        color: context.green, size: 30),
+            child: AppHeader(
+              showBack: Navigator.canPop(context),
+              title: context.l10n.navRoutes,
+              actions: [
+                IconButton(
+                  color: Colors.white,
+                  tooltip: context.l10n.actTripSearch,
+                  icon: const Icon(Icons.schedule),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TripFinderScreen()),
                   ),
                 ),
-                _SelectionCard(
-                  icon: Icons.place_outlined,
-                  label: context.l10n.destination,
-                  value:
-                      _destination?.name ?? context.l10n.selectDestination,
-                  selected: _destination != null,
-                  onTap: () => _pickStation(false),
+              ],
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Stack(
+                    alignment: Alignment.centerRight,
+                    children: [
+                      Column(
+                        children: [
+                          _SelectionCard(
+                            icon: Icons.trip_origin,
+                            label: context.l10n.departure,
+                            value:
+                                _origin?.name ?? context.l10n.selectDeparture,
+                            selected: _origin != null,
+                            onTap: () => _pickStation(true),
+                          ),
+                          const Divider(height: 1, indent: 52, endIndent: 60),
+                          _SelectionCard(
+                            icon: Icons.place_outlined,
+                            label: context.l10n.destination,
+                            value:
+                                _destination?.name ??
+                                context.l10n.selectDestination,
+                            selected: _destination != null,
+                            onTap: () => _pickStation(false),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: IconButton.outlined(
+                          onPressed: _swap,
+                          icon: Icon(Icons.swap_vert, color: context.greenDark),
+                          style: IconButton.styleFrom(
+                            backgroundColor: context.surface2,
+                            side: BorderSide(color: context.border),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                SectionLabel(context.l10n.selectDepartureDateTime),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: _pickDate,
+                      child: Text(df.format(_date)),
+                    ),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: () => _pickTime(false),
+                      child: Text(_fmtTime(_time)),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _date = DateTime.now();
+                        _time = TimeOfDay.fromDateTime(_date);
+                      }),
+                      child: Text(context.l10n.now),
+                    ),
+                    InputChip(
+                      avatar: const Icon(Icons.flag_outlined, size: 18),
+                      label: Text(
+                        _deadline == null
+                            ? context.l10n.arriveBy
+                            : '${context.l10n.arriveBy} ${_fmtTime(_deadline!)}',
+                      ),
+                      selected: _deadline != null,
+                      showCheckmark: false,
+                      onDeleted: _deadline == null
+                          ? null
+                          : () => setState(() => _deadline = null),
+                      onPressed: () async {
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime:
+                              _deadline ??
+                              _time.replacing(hour: (_time.hour + 1) % 24),
+                        );
+                        if (mounted && t != null) setState(() => _deadline = t);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: _search,
+                  child: Text(context.l10n.searchSolutions),
+                ),
+                const SizedBox(height: 14),
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
                       InkWell(
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.radius),
-                        onTap: () => setState(
-                            () => _optionsOpen = !_optionsOpen),
+                        borderRadius: BorderRadius.circular(AppTheme.radius),
+                        onTap: () =>
+                            setState(() => _optionsOpen = !_optionsOpen),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Row(
@@ -247,34 +336,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                       ),
                       if (_optionsOpen)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              16, 0, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SectionLabel(context.l10n
-                                  .selectDepartureDateTime),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _Trigger(
-                                      text: df.format(_date),
-                                      onTap: _pickDate,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: _Trigger(
-                                      text: _fmtTime(_time),
-                                      onTap: () =>
-                                          _pickTime(false),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 18),
                               SectionLabel(context.l10n.optimizeFor),
                               const SizedBox(height: 10),
                               Wrap(
@@ -282,31 +347,29 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                                 children: [
                                   for (final (value, label) in [
                                     ('time', context.l10n.optTime),
-                                    ('transfers',
-                                        context.l10n.optTransfers),
-                                    ('walking',
-                                        context.l10n.optWalking),
+                                    ('transfers', context.l10n.optTransfers),
+                                    ('walking', context.l10n.optWalking),
                                   ])
                                     ChoiceChip(
                                       label: Text(label),
-                                      selected:
-                                          _optimize == value,
-                                      onSelected: (_) => setState(
-                                          () => _optimize = value),
+                                      selected: _optimize == value,
+                                      onSelected: (_) =>
+                                          setState(() => _optimize = value),
                                     ),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text(context.l10n.returnTrip,
-                                    style: TextStyle(
-                                        color: context.ink,
-                                        fontWeight:
-                                            FontWeight.w600)),
+                                title: Text(
+                                  context.l10n.returnTrip,
+                                  style: TextStyle(
+                                    color: context.ink,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 value: _return,
-                                onChanged: (v) => setState(
-                                    () => _return = v),
+                                onChanged: (v) => setState(() => _return = v),
                               ),
                               if (_return)
                                 _Trigger(
@@ -321,11 +384,13 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _search,
-                  child: Text(context.l10n.searchSolutions),
-                ),
+                const SizedBox(height: 16),
+                if (_favRoutes.isNotEmpty) ...[
+                  SectionLabel(context.l10n.favRoutes),
+                  const SizedBox(height: 8),
+                  for (final r in _favRoutes) _favRouteTile(r),
+                  const SizedBox(height: 12),
+                ],
               ]),
             ),
           ),
@@ -339,15 +404,12 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     final d = r['destination'] as Map?;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: () {
         if (o == null || d == null) return;
         setState(() {
-          _origin =
-              RoutePoint.fromJson(Map<String, dynamic>.from(o));
-          _destination =
-              RoutePoint.fromJson(Map<String, dynamic>.from(d));
+          _origin = RoutePoint.fromJson(Map<String, dynamic>.from(o));
+          _destination = RoutePoint.fromJson(Map<String, dynamic>.from(d));
         });
       },
       child: Row(
@@ -357,11 +419,30 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
           Expanded(
             child: Text(
               '${o?['name'] ?? ''} → ${d?['name'] ?? ''}',
-              style: TextStyle(
-                  color: context.ink,
-                  fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
               overflow: TextOverflow.ellipsis,
             ),
+          ),
+          IconButton(
+            tooltip: context.l10n.leaveNow,
+            icon: Icon(Icons.near_me_outlined, color: context.greenDark),
+            onPressed: o == null || d == null
+                ? null
+                : () {
+                    setState(() {
+                      _origin = RoutePoint.fromJson(
+                        Map<String, dynamic>.from(o),
+                      );
+                      _destination = RoutePoint.fromJson(
+                        Map<String, dynamic>.from(d),
+                      );
+                      _date = DateTime.now();
+                      _time = TimeOfDay.fromDateTime(_date);
+                      _return = false;
+                      _deadline = null;
+                    });
+                    _search();
+                  },
           ),
           InkWell(
             onTap: () async {
@@ -369,8 +450,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
               _favRoutes = await FavoriteRoutesService.load();
               if (mounted) setState(() {});
             },
-            child: Icon(Icons.close,
-                size: 18, color: context.muted),
+            child: Icon(Icons.close, size: 18, color: context.muted),
           ),
         ],
       ),
@@ -395,32 +475,40 @@ class _SelectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
+    return InkWell(
       onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, color: context.green, size: 26),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionLabel(label),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  style: TextStyle(
-                    color:
-                        selected ? context.ink : context.muted,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 68),
+        padding: const EdgeInsets.fromLTRB(17, 10, 64, 10),
+        child: Row(
+          children: [
+            Icon(icon, color: context.green, size: 26),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: context.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      color: selected ? context.ink : context.muted,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right, color: context.muted),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -437,8 +525,7 @@ class _Trigger extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: context.surface2,
           borderRadius: BorderRadius.circular(12),
@@ -447,12 +534,11 @@ class _Trigger extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(text,
-                style: TextStyle(
-                    color: context.ink,
-                    fontWeight: FontWeight.w600)),
-            Icon(Icons.chevron_right,
-                size: 18, color: context.muted),
+            Text(
+              text,
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: context.muted),
           ],
         ),
       ),

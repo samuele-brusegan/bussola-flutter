@@ -1,6 +1,82 @@
 {
   "@@locale": "en",
   "appTitle": "Bussolà",
+  "browserAlerts": "Browser reminders only appear while this page is open. Check holiday service.",
+  "allZones": "All zones",
+  "nearStops": "Nearby",
+  "onDevice": "Preferences saved on this device",
+  "regularAlerts": "Recurring alerts",
+  "watchStops": "Stop alerts",
+  "addWatch": "+ Add route",
+  "whenAlerts": "Days, times and alerts",
+  "beforeArrival": "Notify before arrival",
+  "minimumDelay": "Minimum delay",
+  "afterBus": "Notify after departure",
+  "fromHour": "From",
+  "toHour": "Until",
+  "appearance": "Appearance and language",
+  "helpData": "Support and data",
+  "periodicActive": "Background checks enabled. Frequency depends on your device.",
+  "pushActive": "Alerts active even when Bussolà is closed.",
+  "localAlerts": "Stop alerts only while Bussolà is open.",
+  "filterLines": "Comma-separated lines",
+  "lightMode": "Light",
+  "darkMode": "Dark",
+  "busOnly": "Select a stop or pier.",
+  "saveSettings": "Save",
+  "travelPrefs": "Travel preferences",
+  "allServices": "All services",
+  "preciseAlerts": "Allow precise alarms",
+  "preciseReady": "Precise timing enabled for new reminders.",
+  "browserConsent": "Web Push sends alarm times and recurrence to Bussolà. Without it, keep this page open.",
+  "homeRecent":"Recent stops",
+  "homeHubs":"Main connections",
+  "aboutHome":"About Bussolà",
+  "editHome":"Edit",
+  "activeRide": "Current journey",
+  "followRide": "Follow journey",
+  "endRide": "End",
+  "rideWalk": "Walk to",
+  "rideBoard": "Board at",
+  "rideExit": "Get off at",
+  "rideDone": "Arrival at",
+  "rideRisk": "Connection at risk",
+  "rideCancelled": "Trip cancelled",
+  "ridePlan": "Timetable",
+  "rideAgain": "Replan from",
+  "duringTrip":"During the ride",
+  "alightAlert":"Alighting reminder",
+  "oneBefore":"1 stop before",
+  "twoBefore":"2 stops before",
+  "alightInfo":"Tap the bell beside your stop in trip details. The phone uses the estimated time at activation. Web Push uses live predictions.",
+  "outsideRide":"Choose a later stop within the next four hours.",
+  "shortQuery":"Stop, pier or code",
+  "routeWait": "Wait",
+  "leaveNow": "Leave now",
+  "earliestArrival": "Earliest arrival",
+  "fewestChanges": "Fewest transfers",
+  "routeDefault": "Suggested",
+  "mapVehicles": "Vehicles",
+  "homeQuery": "Search stop, pier or code",
+  "homePlan": "Find a route",
+  "allHomeStops": "All stops",
+  "profileTab": "Profile",
+  "travelAlerts": "Trip reminders",
+  "remindMe": "Remind me before departure",
+  "leadTime": "Remind me in advance",
+  "weeklyTrip": "Repeat weekly",
+  "onceTrip": "This trip only",
+  "arriveBy": "Arrive by",
+  "spareTime": "Scheduled buffer",
+  "lateTime": "Past your deadline",
+  "reminderNote": "Venice timetable. Check holiday service. Your device may delay alerts.",
+  "alertError": "Reminder not saved. Check time, device support and permissions.",
+  "alertSaved": "Reminder saved",
+  "noReminders": "Open a route and select “Remind me before departure”.",
+  "stopAlertsNote": "Checked every minute while the app is active. Delay estimates require a reference timetable.",
+  "removeReminder": "Delete reminder",
+  "checkTrip": "Check departures before leaving",
+  "themeSetting": "Theme",
   "navHome": "Home",
   "navStops": "Stops",
   "navRoutes": "Routes",
@@ -95,7 +171,7 @@
   "tourMapTitle": "The map",
   "tourMapBody": "Each dot is a stop: tap it to see real-time departures.",
   "tourMoreTitle": "Everything else",
-  "tourMoreBody": "From here: routes with transfers, line schedules, delay statistics and trip search. The other features are in the \"More\" menu below.",
+  "tourMoreBody": "From here: routes with transfers, line schedules, delay statistics and trip search. Manage your alerts in the Profile tab.",
   "tourCtaTitle": "Find a stop",
   "tourCtaBody": "Everything starts here: tap the button to open the stop list.",
   "homeTitleAlt": "Your journey, in real time.",
@@ -159,7 +235,7 @@
   "board": "Noticeboard",
   "now": "Now",
   "vehiclePassed": "The vehicle has already passed this stop",
-  "stopsToBoarding": " · {count, plural, =1{# stop} other{# stops}}",
+  "stopsToBoarding": " · {count, plural, =1{{count} stop} other{{count} stops}}",
   "@stopsToBoarding": {
     "placeholders": {
       "count": {
@@ -228,7 +304,7 @@
       }
     }
   },
-  "stopsCount": " · {count, plural, =1{# stop} other{# stops}}",
+  "stopsCount": " · {count, plural, =1{{count} stop} other{{count} stops}}",
   "@stopsCount": {
     "placeholders": {
       "count": {
@@ -236,7 +312,7 @@
       }
     }
   },
-  "transfersCount": "{count, plural, =0{Direct} =1{# transfer} other{# transfers}}",
+  "transfersCount": "{count, plural, =0{Direct} =1{{count} transfer} other{{count} transfers}}",
   "@transfersCount": {
     "placeholders": {
       "count": {
@@ -288,7 +364,7 @@
   "realtimeLabel": "real time",
   "scheduledLabel": "scheduled",
   "trip": "Trip",
-  "pathsOnMap": "{count, plural, =1{# path on the map} other{# paths on the map}}",
+  "pathsOnMap": "{count, plural, =1{{count} path on the map} other{{count} paths on the map}}",
   "@pathsOnMap": {
     "placeholders": {
       "count": {
@@ -313,7 +389,7 @@
   "linesChip": "Lines",
   "noLinesForDate": "No lines for this date.",
   "searchLineHint": "Search by number or destination…",
-  "tripsCount": "{count, plural, =1{# trip} other{# trips}}",
+  "tripsCount": "{count, plural, =1{{count} trip} other{{count} trips}}",
   "@tripsCount": {
     "placeholders": {
       "count": {
@@ -403,6 +479,7 @@
     }
   },
   "onTime": "· on time",
+  "nextStopLabel": "Next stop",
   "nextStopIn": "Next stop: {name} in {min} min",
   "@nextStopIn": {
     "placeholders": {
@@ -514,7 +591,7 @@
   "lmReset": "Reset",
   "lmApply": "Apply",
   "lmStopsSuffix": "Stops",
-  "lmLineTripsCount": "{count, plural, =1{# trip} other{# trips}}",
+  "lmLineTripsCount": "{count, plural, =1{{count} trip} other{{count} trips}}",
   "@lmLineTripsCount": {
     "placeholders": {
       "count": {

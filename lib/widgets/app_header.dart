@@ -11,6 +11,7 @@ class AppHeader extends StatelessWidget {
   final bool compact;
   final List<Widget>? actions;
   final String? brand;
+  final Widget? search;
 
   const AppHeader({
     super.key,
@@ -20,29 +21,41 @@ class AppHeader extends StatelessWidget {
     this.compact = false,
     this.actions,
     this.brand,
+    this.search,
   });
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
     final top = MediaQuery.of(context).padding.top;
+    final cut = (MediaQuery.sizeOf(context).width * .05).clamp(24.0, 46.0);
     return ClipPath(
-      clipper: _DiagonalClipper(cut: 38),
+      clipper: _DiagonalClipper(cut: cut),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: const Alignment(-1, -.4),
+            end: const Alignment(1, .4),
             colors: dark
-                ? const [Color(0xFF0E5A3C), Color(0xFF15935E)]
-                : const [AppColors.lightGreenDark, AppColors.lightGreen],
+                ? const [Color(0xff00563b), Color(0xff006e49)]
+                : const [Color(0xff006644), Color(0xff008354)],
           ),
         ),
         padding: EdgeInsets.only(
           top: top + 14,
-          left: 20,
-          right: 20,
-          bottom: compact ? 52 : 58,
+          left: search == null
+              ? 16
+              : ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+                  16.0,
+                  double.infinity,
+                ),
+          right: search == null
+              ? 16
+              : ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+                  16.0,
+                  double.infinity,
+                ),
+          bottom: cut + (compact ? 12 : 18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,33 +65,63 @@ class AppHeader extends StatelessWidget {
                 if (showBack)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: _CircleBackButton(onTap: () => Navigator.maybePop(context)),
-                  ),
-                if (brand != null && !showBack)
-                  Text(
-                    brand!,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      letterSpacing: -0.2,
+                    child: _CircleBackButton(
+                      onTap: () => Navigator.maybePop(context),
                     ),
                   ),
-                const Spacer(),
+                if (brand == null && !showBack)
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.9,
+                      ),
+                    ),
+                  )
+                else if (brand != null && !showBack)
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        brand!,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: search == null ? 15 : 29,
+                          letterSpacing: -.8,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
                 ...?actions,
               ],
             ),
-            SizedBox(height: showBack ? 12 : 18),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 28,
-                height: 1.08,
-                letterSpacing: -0.8,
+            if (showBack || brand != null) ...[
+              SizedBox(
+                height: search != null
+                    ? 10
+                    : showBack
+                    ? 12
+                    : 18,
               ),
-            ),
+              search ??
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                      height: 1.08,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+            ],
             if (subtitle != null) ...[
               const SizedBox(height: 6),
               Text(
@@ -132,7 +175,8 @@ class ThemeToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final darkActive = mode == ThemeMode.dark ||
+    final darkActive =
+        mode == ThemeMode.dark ||
         (mode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     return Material(

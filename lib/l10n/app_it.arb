@@ -1,6 +1,82 @@
 {
   "@@locale": "it",
   "appTitle": "Bussolà",
+  "browserAlerts": "Nel browser gli avvisi compaiono solo con la pagina aperta. Verifica le corse nei festivi.",
+  "allZones": "Tutte le zone",
+  "nearStops": "Vicine",
+  "onDevice": "Preferenze salvate su questo dispositivo",
+  "regularAlerts": "Avvisi periodici",
+  "watchStops": "Avvisi alle fermate",
+  "addWatch": "+ Aggiungi tratta",
+  "whenAlerts": "Giorni, orari e tipi di avviso",
+  "beforeArrival": "Avvisami prima dell’arrivo",
+  "minimumDelay": "Ritardo minimo",
+  "afterBus": "Avvisami dopo il passaggio",
+  "fromHour": "Dalle",
+  "toHour": "Alle",
+  "appearance": "Aspetto e lingua",
+  "helpData": "Assistenza e dati",
+  "periodicActive": "Controlli in background attivi. La frequenza dipende dal dispositivo.",
+  "pushActive": "Avvisi attivi anche con Bussolà chiusa.",
+  "localAlerts": "Avvisi alle fermate solo con Bussolà aperta.",
+  "filterLines": "Linee separate da virgole",
+  "lightMode": "Chiaro",
+  "darkMode": "Scuro",
+  "busOnly": "Seleziona una fermata o un imbarcadero.",
+  "saveSettings": "Salva",
+  "travelPrefs": "Preferenze di viaggio",
+  "allServices": "Tutti i mezzi",
+  "preciseAlerts": "Consenti sveglie precise",
+  "preciseReady": "Orario preciso attivo per i nuovi promemoria.",
+  "browserConsent": "Per avvisarti a pagina chiusa, Web Push invia a Bussolà orario e ripetizione del promemoria. Senza autorizzazione tieni la pagina aperta.",
+  "homeRecent":"Fermate recenti",
+  "homeHubs":"Collegamenti principali",
+  "aboutHome":"Informazioni su Bussolà",
+  "editHome":"Modifica",
+  "activeRide": "Viaggio in corso",
+  "followRide": "Segui il viaggio",
+  "endRide": "Termina",
+  "rideWalk": "Cammina fino a",
+  "rideBoard": "Sali a",
+  "rideExit": "Scendi a",
+  "rideDone": "Arrivo a",
+  "rideRisk": "Cambio a rischio",
+  "rideCancelled": "Corsa cancellata",
+  "ridePlan": "Orario programmato",
+  "rideAgain": "Ricalcola da",
+  "duringTrip":"Durante la corsa",
+  "alightAlert":"Avviso di discesa",
+  "oneBefore":"1 fermata prima",
+  "twoBefore":"2 fermate prima",
+  "alightInfo":"Tocca la campanella accanto alla fermata nella corsa. Il telefono usa la stima al momento dell’attivazione. Web Push usa le previsioni in tempo reale.",
+  "outsideRide":"Scegli una fermata successiva entro le prossime quattro ore.",
+  "shortQuery":"Fermata, pontile o codice",
+  "routeWait": "Attesa",
+  "leaveNow": "Parti ora",
+  "earliestArrival": "Arrivo più vicino",
+  "fewestChanges": "Meno cambi",
+  "routeDefault": "Consigliati",
+  "mapVehicles": "Mezzi",
+  "homeQuery": "Cerca fermata, imbarcadero o codice",
+  "homePlan": "Trova percorso",
+  "allHomeStops": "Tutte le fermate",
+  "profileTab": "Profilo",
+  "travelAlerts": "Promemoria di viaggio",
+  "remindMe": "Avvisami prima di partire",
+  "leadTime": "Anticipo",
+  "weeklyTrip": "Ripeti ogni settimana",
+  "onceTrip": "Solo questo viaggio",
+  "arriveBy": "Arrivo entro",
+  "spareTime": "Margine previsto",
+  "lateTime": "Oltre l’orario richiesto",
+  "reminderNote": "Orari programmati di Venezia. Verifica le corse nei festivi. Il dispositivo può ritardare l’avviso.",
+  "alertError": "Promemoria non salvato. Controlla orario, supporto e autorizzazioni del dispositivo.",
+  "alertSaved": "Promemoria salvato",
+  "noReminders": "Apri un percorso e scegli «Avvisami prima di partire».",
+  "stopAlertsNote": "Controllo ogni minuto con l’app attiva. Il ritardo è stimato solo quando è disponibile un orario di riferimento.",
+  "removeReminder": "Elimina promemoria",
+  "checkTrip": "Controlla i passaggi prima di partire",
+  "themeSetting": "Tema",
   "navHome": "Home",
   "navStops": "Fermate",
   "navRoutes": "Percorsi",
@@ -95,7 +171,7 @@
   "tourMapTitle": "La mappa",
   "tourMapBody": "Ogni pallino è una fermata: toccalo per aprire i passaggi in tempo reale.",
   "tourMoreTitle": "Tutto il resto",
-  "tourMoreBody": "Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Le altre funzioni sono nel menu \"Altro\" in basso.",
+  "tourMoreBody": "Da qui: percorsi con cambio, orari delle linee, statistiche sui ritardi e ricerca di una corsa. Puoi gestire gli avvisi nella scheda Profilo.",
   "tourCtaTitle": "Cerca una fermata",
   "tourCtaBody": "Tutto parte da qui: tocca il pulsante per aprire l'elenco delle fermate.",
   "homeTitleAlt": "Il tuo viaggio, in tempo reale.",
@@ -159,7 +235,7 @@
   "board": "Bacheca",
   "now": "Ora",
   "vehiclePassed": "Il mezzo ha già superato questa fermata",
-  "stopsToBoarding": " · {count, plural, =1{# fermata} other{# fermate}}",
+  "stopsToBoarding": " · {count, plural, =1{{count} fermata} other{{count} fermate}}",
   "@stopsToBoarding": {
     "placeholders": {
       "count": {
@@ -228,7 +304,7 @@
       }
     }
   },
-  "stopsCount": " · {count, plural, =1{# fermata} other{# fermate}}",
+  "stopsCount": " · {count, plural, =1{{count} fermata} other{{count} fermate}}",
   "@stopsCount": {
     "placeholders": {
       "count": {
@@ -236,7 +312,7 @@
       }
     }
   },
-  "transfersCount": "{count, plural, =0{Diretto} =1{# cambio} other{# cambi}}",
+  "transfersCount": "{count, plural, =0{Diretto} =1{{count} cambio} other{{count} cambi}}",
   "@transfersCount": {
     "placeholders": {
       "count": {
@@ -288,7 +364,7 @@
   "realtimeLabel": "tempo reale",
   "scheduledLabel": "programmato",
   "trip": "Corsa",
-  "pathsOnMap": "{count, plural, =1{# percorso sulla mappa} other{# percorsi sulla mappa}}",
+  "pathsOnMap": "{count, plural, =1{{count} percorso sulla mappa} other{{count} percorsi sulla mappa}}",
   "@pathsOnMap": {
     "placeholders": {
       "count": {
@@ -403,6 +479,7 @@
     }
   },
   "onTime": "· in orario",
+  "nextStopLabel": "Prossima fermata",
   "nextStopIn": "Prossima fermata: {name} tra {min} min",
   "@nextStopIn": {
     "placeholders": {
@@ -514,7 +591,7 @@
   "lmReset": "Reset",
   "lmApply": "Applica",
   "lmStopsSuffix": "Fermate",
-  "lmLineTripsCount": "{count, plural, =1{# corsa} other{# corse}}",
+  "lmLineTripsCount": "{count, plural, =1{{count} corsa} other{{count} corse}}",
   "@lmLineTripsCount": {
     "placeholders": {
       "count": {

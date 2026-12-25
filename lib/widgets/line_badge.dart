@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../models/line_palette.dart';
 
 /// Colored line badge, matching `.line-badge`.
 class LineBadge extends StatelessWidget {
@@ -19,19 +20,21 @@ class LineBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badge = color == null ? catalogBadge('bus', label) : null;
+    final bg = color ?? badge?.$1 ?? busMapColor(label);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: large ? 10 : 7,
         vertical: large ? 5 : 3,
       ),
       decoration: BoxDecoration(
-        color: color ?? context.blue,
+        color: bg,
         borderRadius: BorderRadius.circular(7),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: textColor ?? Colors.white,
+          color: textColor ?? badge?.$2 ?? lineInk(bg),
           fontWeight: FontWeight.w700,
           fontSize: large ? 18 : 14,
           height: 1.15,

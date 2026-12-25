@@ -31,7 +31,11 @@ class ApiClient {
 
   static Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _baseUrl = prefs.getString(_prefKey) ?? defaultBaseUrl;
+    _baseUrl =
+        prefs.getString(_prefKey) ??
+        (kIsWeb && !['localhost', '127.0.0.1', '::1'].contains(Uri.base.host)
+            ? Uri.base.origin
+            : defaultBaseUrl);
   }
 
   static Future<void> setBaseUrl(String url) async {
@@ -45,9 +49,9 @@ class ApiClient {
 
   /// GET expecting a JSON object or array. Throws [ApiException] on errors.
   static Future<dynamic> get(String path, [Map<String, String>? query]) async {
-    final res = await _client.get(_uri(path, query)).timeout(
-          const Duration(seconds: 20),
-        );
+    final res = await _client
+        .get(_uri(path, query))
+        .timeout(const Duration(seconds: 20));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('HTTP ${res.statusCode}', statusCode: res.statusCode);
     }
@@ -56,9 +60,11 @@ class ApiClient {
 
   static Future<dynamic> post(String path, Map<String, dynamic> body) async {
     final res = await _client
-        .post(_uri(path),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(body))
+        .post(
+          _uri(path),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(body),
+        )
         .timeout(const Duration(seconds: 20));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('HTTP ${res.statusCode}', statusCode: res.statusCode);

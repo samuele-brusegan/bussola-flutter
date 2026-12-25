@@ -1,25 +1,34 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+
+import 'services/stops_service.dart';
+import 'screens/stop_detail_screen.dart';
+import 'screens/trip_details_screen.dart';
+import 'screens/line_schedule_screen.dart';
+import 'screens/trip_finder_screen.dart';
+import 'screens/lines_map_screen.dart';
+
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/api_client.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/l10n_ext.dart';
-import 'screens/credits_screen.dart';
-import 'screens/delay_stats_screen.dart';
-import 'screens/feedback_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/line_schedule_screen.dart';
-import 'screens/lines_map_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/live_map_screen.dart';
-import 'screens/privacy_screen.dart';
+
 import 'screens/route_finder_screen.dart';
 import 'screens/stops_screen.dart';
 import 'services/notifications_service.dart';
 import 'theme/app_theme.dart';
+
 import 'widgets/cookie_banner.dart';
+import 'widgets/active_journey.dart';
+import 'services/storage_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +36,14 @@ void main() async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await ApiClient.init();
   unawaited(NotificationsService.init());
+  final active = await Storage.getJson('active_journey');
+  if (active is Map<String, dynamic> &&
+      active['route'] is Map &&
+      active['origin'] is Map &&
+      active['destination'] is Map &&
+      DateTime.tryParse('${active['date']}') != null) {
+    currentJourney.value = active;
+  }
   final themeMode = await _loadThemeMode();
   final locale = await _loadLocale();
   runApp(BussolaApp(themeMode: themeMode, locale: locale));
@@ -77,6 +94,7 @@ class BussolaAppState extends State<BussolaApp> {
     } else {
       await prefs.setString('app_locale', code);
     }
+    if (kIsWeb) await NotificationsService.sync();
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -92,6 +110,7 @@ class BussolaAppState extends State<BussolaApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: NotificationsService.messenger,
       title: 'Bussolà',
       debugShowCheckedModeBanner: false,
       locale: _locale,
@@ -100,9 +119,7 @@ class BussolaAppState extends State<BussolaApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _mode,
-      home: const CookieBanner(
-        child: OfflineIndicator(child: MainShell()),
-      ),
+      home: const CookieBanner(child: OfflineIndicator(child: MainShell())),
     );
   }
 }
@@ -119,171 +136,225 @@ class MainShell extends StatefulWidget {
 
 class MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _lines = false;
+  void showMap(bool lines) => setState(() {
+    _lines = lines;
+    _index = 3;
+  });
 
   void select(int index) => setState(() => _index = index);
 
-  final _pages = const [
-    HomeScreen(),
-    StopsScreen(),
-    RouteFinderScreen(),
-  ];
-
-  void _openMore() {
-    final ctx = context;
-    final l10n = ctx.l10n;
-    showModalBottomSheet(
-      context: ctx,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        Widget item(IconData icon, String label, Widget? screen,
-            {Color? color, VoidCallback? onTap}) {
-          return ListTile(
-            leading: Icon(icon, color: color ?? ctx.muted),
-            title: Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: color ?? ctx.ink,
-              ),
-            ),
-            onTap: onTap ??
-                () {
-                  Navigator.pop(sheetCtx);
-                  Navigator.push(
-                    ctx,
-                    MaterialPageRoute(builder: (_) => screen!),
-                  );
-                },
-          );
-        }
-
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              item(Icons.directions_bus, l10n.moreLiveVehicles,
-                  const LiveMapScreen()),
-              item(Icons.map_outlined, l10n.moreLinesMap,
-                  const LinesMapScreen()),
-              item(Icons.schedule, l10n.moreLineSchedules,
-                  const LineScheduleScreen()),
-              item(Icons.insights, l10n.moreDelayStats,
-                  const DelayStatsScreen()),
-              const Divider(height: 16),
-              item(Icons.edit_outlined, l10n.moreFeedback,
-                  const FeedbackScreen(),
-                  color: ctx.green),
-              item(Icons.language, l10n.moreLanguage, null,
-                  onTap: () => _pickLanguage(sheetCtx)),
-              const Divider(height: 16),
-              item(Icons.privacy_tip_outlined, l10n.morePrivacy,
-                  const PrivacyScreen()),
-              item(Icons.info_outline, l10n.moreCredits,
-                  const CreditsScreen()),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
+  @override
+  void initState() {
+    super.initState();
+    currentJourney.addListener(_follow);
+    NotificationsService.opened.addListener(_openAlert);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (kIsWeb) {
+        final target =
+            Uri.tryParse(Uri.base.queryParameters['open'] ?? '') ?? Uri.base;
+        _openUrl(target.path.isEmpty ? Uri.base : target);
+      }
+      _openAlert();
+    });
   }
 
-  void _pickLanguage(BuildContext sheetCtx) {
-    final l10n = context.l10n;
-    Navigator.pop(sheetCtx);
-    showDialog(
-      context: context,
-      builder: (dlgCtx) => SimpleDialog(
-        title: Text(l10n.languageTitle),
-        children: [
-          for (final (code, label) in [
-            (null, l10n.languageSystem),
-            ('it', 'Italiano'),
-            ('en', 'English'),
-          ])
-            SimpleDialogOption(
-              onPressed: () {
-                BussolaApp.of(context).setLocale(code);
-                Navigator.pop(dlgCtx);
-              },
-              child: Text(label),
-            ),
-        ],
-      ),
-    );
+  void _openAlert() {
+    final payload = NotificationsService.opened.value;
+    if (payload == null) return;
+    NotificationsService.opened.value = null;
+    if (payload.startsWith('stop/')) {
+      _openUrl(
+        Uri(
+          path: '/aut/stops/stop',
+          queryParameters: {'id': payload.substring(5)},
+        ),
+      );
+    }
+    if (payload.startsWith('trip/')) {
+      Navigator.popUntil(context, (route) => route.isFirst);
+      select(currentJourney.value == null ? 2 : 0);
+    }
+  }
+
+  Future<void> _openUrl(Uri url) async {
+    final q = url.queryParameters;
+    final tab = {
+      '/stopList': 1,
+      '/route-finder': 2,
+      '/live-map': 3,
+      '/profile': 4,
+    }[url.path];
+    if (tab != null) select(tab);
+    Widget? page;
+    if (url.path == '/trip-details' && q['tripId'] != null) {
+      page = TripDetailsScreen(tripId: q['tripId']!, stopId: q['stopId']);
+    }
+    if (url.path == '/line-schedule') {
+      page = q['view'] == 'trips'
+          ? const TripFinderScreen()
+          : const LineScheduleScreen();
+    }
+    if (url.path == '/live-map' && q['view'] == 'lines') {
+      showMap(true);
+    }
+    if (url.path == '/stopList' && q['q'] != null) {
+      page = StopsScreen(initialQuery: q['q']!);
+    }
+    if (url.path == '/aut/stops/stop' || url.path == '/fermata') {
+      final id = q['id'] ?? '';
+      if (!RegExp(r'^\d+(?:-\d+)*$').hasMatch(id)) return;
+      final groups = await StopsService.catalog();
+      if (!mounted) return;
+      final group =
+          groups.where((g) => g.idsParam == id).firstOrNull ??
+          groups.where((g) => g.ids.contains(id.split('-').first)).firstOrNull;
+      if (group != null) {
+        page = StopDetailScreen(group: group);
+      } else {
+        page = StopsScreen(initialQuery: q['name'] ?? id);
+      }
+    }
+    if (page != null && mounted) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page!));
+    }
+  }
+
+  void _follow() {
+    if (currentJourney.value != null) select(0);
+  }
+
+  @override
+  void dispose() {
+    NotificationsService.opened.removeListener(_openAlert);
+    currentJourney.removeListener(_follow);
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: context.surface.withValues(alpha: 0.96),
-          border: Border(top: BorderSide(color: context.border)),
-        ),
-        child: SafeArea(
-          child: Row(
-            children: [
-              _navItem(0, Icons.home_rounded, context.l10n.navHome),
-              _navItem(1, Icons.place_outlined, context.l10n.navStops),
-              _navItem(2, Icons.swap_horiz_rounded, context.l10n.navRoutes),
-              _moreItem(),
-            ],
+      body: IndexedStack(
+        index: _index,
+        children: [
+          if (_index == 0) const HomeScreen() else const SizedBox(),
+          if (_index == 1) const StopsScreen() else const SizedBox(),
+          if (_index == 2) const RouteFinderScreen() else const SizedBox(),
+          if (_index == 3)
+            (_lines
+                ? LinesMapScreen(onSwitch: () => showMap(false))
+                : LiveMapScreen(onSwitch: () => showMap(true)))
+          else
+            const SizedBox(),
+          if (_index == 4) const ProfileScreen() else const SizedBox(),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 800),
+            margin: wide
+                ? EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width * .03,
+                    6,
+                    MediaQuery.sizeOf(context).width * .03,
+                    12,
+                  )
+                : EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+            decoration: BoxDecoration(
+              color: context.surface,
+              border: wide
+                  ? Border.all(color: context.border)
+                  : Border(top: BorderSide(color: context.border)),
+              borderRadius: wide ? BorderRadius.circular(18) : null,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0a10231f),
+                  offset: Offset(0, -4),
+                  blurRadius: 16,
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                for (final (i, label) in [
+                  context.l10n.navHome,
+                  context.l10n.navStops,
+                  context.l10n.navRoutes,
+                  context.l10n.mapTitle,
+                  context.l10n.profileTab,
+                ].indexed)
+                  _navItem(i, label, wide),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _navItem(int index, IconData icon, String label) {
+  static const _paths = [
+    "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+    "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    "M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0H18a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 0 0 7h10m0 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+    "M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17",
+    "M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M3 21a9 7 0 0 1 18 0Z",
+  ];
+  Widget _navItem(int index, String label, bool wide) {
     final active = _index == index;
-    final color = active ? context.greenDark : context.muted;
+    final color = active
+        ? context.isDark
+              ? const Color(0xff72e6af)
+              : context.greenDark
+        : context.muted;
     return Expanded(
-      child: InkWell(
-        onTap: () => select(index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
+      child: Semantics(
+        selected: active,
+        button: true,
+        child: Material(
+          color: active
+              ? Color.alphaBlend(
+                  context.green.withValues(alpha: .11),
+                  context.surface,
+                )
+              : context.surface,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => select(index),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: wide ? 48 : 55),
+              child: Flex(
+                direction: wide ? Axis.horizontal : Axis.vertical,
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SvgPicture.string(
+                    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="${_paths[index]}" fill="none" stroke="black" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                    width: 23,
+                    height: 23,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  ),
+                  SizedBox(width: wide ? 9 : 0, height: wide ? 0 : 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: wide ? 15 : 12,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _moreItem() {
-    return Expanded(
-      child: InkWell(
-        onTap: _openMore,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.more_horiz, color: context.muted, size: 22),
-              const SizedBox(height: 2),
-              Text(
-                context.l10n.navMore,
-                style: TextStyle(
-                  color: context.muted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

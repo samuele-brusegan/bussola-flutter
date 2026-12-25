@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/transit_icon.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -382,14 +383,14 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
   /// `ha-actions` — 6 tiles with icon, title and subtitle.
   Widget _actionGrid() {
     final l10n = context.l10n;
-    final actions = <(IconData, String, String, Widget)>[
+    final actions = <(IconData?, String, String, Widget)>[
       (Icons.route_rounded, l10n.navRoutes, l10n.actRoutesSub,
           const RouteFinderScreen()),
       (Icons.radar, l10n.actLiveMap, l10n.actLiveMapSub,
           const LiveMapScreen()),
       (Icons.schedule, l10n.actSchedules, l10n.actSchedulesSub,
           const LineScheduleScreen()),
-      (Icons.directions_bus, l10n.actTripSearch, l10n.actTripSearchSub,
+      (null, l10n.actTripSearch, l10n.actTripSearchSub,
           const TripFinderScreen()),
       (Icons.bar_chart, l10n.actDelays, l10n.actDelaysSub,
           const DelayStatsScreen()),
@@ -414,7 +415,7 @@ class _HomeAltScreenState extends State<HomeAltScreen> {
                   context, MaterialPageRoute(builder: (_) => screen)),
               child: Row(
                 children: [
-                  Icon(icon, color: context.ink, size: 24),
+                  icon == null ? TransitIcon(color:context.ink) : Icon(icon, color: context.ink, size: 24),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

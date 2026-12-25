@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'line_palette.dart';
 
 /// GTFS stop.
 class Stop {
@@ -98,6 +99,8 @@ class StopLine {
 
 /// Realtime vehicle position.
 class Vehicle {
+  final String vehicleId;
+  final int? positionTimestamp;
   final String tripId;
   final String routeId;
   final String shortName;
@@ -110,6 +113,8 @@ class Vehicle {
   final String service;
 
   const Vehicle({
+    this.vehicleId = '',
+    this.positionTimestamp,
     required this.tripId,
     required this.routeId,
     required this.shortName,
@@ -122,11 +127,16 @@ class Vehicle {
     required this.service,
   });
 
+  bool get hasPosition => lat != null && lon != null && lat!.abs() <= 90 && lon!.abs() <= 180 && (lat != 0 || lon != 0);
   bool get isRealtime => status == 'realtime';
 
   factory Vehicle.fromJson(Map<String, dynamic> j) {
     final pos = j['vehicle_position'] as Map<String, dynamic>?;
+    final name = '${j['route_short_name'] ?? ''}';
+    final service = '${j['service'] ?? ''}';
     return Vehicle(
+      vehicleId: '${j['vehicle_id'] ?? ''}',
+      positionTimestamp: int.tryParse('${j['position_timestamp']}'),
       tripId: '${j['trip_id'] ?? ''}',
       routeId: '${j['route_id'] ?? ''}',
       shortName: '${j['route_short_name'] ?? ''}',
@@ -136,7 +146,7 @@ class Vehicle {
           j['delay_seconds'] is num ? (j['delay_seconds'] as num).toInt() : 0,
       lat: _d(pos?['lat']),
       lon: _d(pos?['lon']),
-      color: parseColor(j['route_color'], fallback: const Color(0xFF9E9E9E)),
+      color: parseColor(j['route_color'], fallback: service=='navigation' ? catalogBadge(service, name.isEmpty ? '${j['route_id'] ?? ''}' : name)?.$1 ?? const Color(0xff5b5b5b) : busMapColor(name)),
       service: '${j['service'] ?? ''}',
     );
   }
@@ -250,10 +260,23 @@ class PlannedRoute {
     required this.raw,
   });
 
+  // The planner may include the wait before the first departure.
+  static int _travelMinutes(Map<String, dynamic> json) {
+    int? minutes(dynamic value) {
+      final match = RegExp(r'^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$').firstMatch('$value');
+      if (match == null) return null;
+      return int.parse(match[1]!) * 60 + int.parse(match[2]!);
+    }
+    final start = minutes(json['departure_time']);
+    final end = minutes(json['arrival_time']);
+    if (start == null || end == null) return _i(json['duration']);
+    return end >= start ? end - start : (end - start) % 1440;
+  }
+
   factory PlannedRoute.fromJson(Map<String, dynamic> j) => PlannedRoute(
         departureTime: '${j['departure_time'] ?? ''}',
         arrivalTime: '${j['arrival_time'] ?? ''}',
-        duration: _i(j['duration']),
+        duration: _travelMinutes(j),
         legs: [
           for (final l in (j['legs'] as List? ?? [])) RouteLeg.fromJson(l)
         ],
@@ -278,7 +301,8 @@ class RouteLeg {
   String get arrival => '${raw['arrival_time'] ?? raw['arrival'] ?? ''}';
   String get tripId => '${raw['trip_id'] ?? ''}';
   Color get color =>
-      parseColor(raw['route_color'], fallback: const Color(0xFF0759B8));
+      parseColor(raw['route_color'], fallback: catalogBadge('${raw['service'] ?? raw['mode'] ?? type}',line)?.$1 ?? busMapColor(line));
+  Color get textColor => parseColor(raw['route_text_color'],fallback:lineInk(color));
 
   factory RouteLeg.fromJson(Map<String, dynamic> j) =>
       RouteLeg(type: '${j['type'] ?? 'transit'}', raw: j);

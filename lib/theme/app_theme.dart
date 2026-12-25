@@ -1,6 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Filter only the base tiles. Route colours and labels stay untouched.
+Widget mapTile(BuildContext context, Widget tile, Object _) {
+  if (!context.isDark) return tile;
+  return ColorFiltered(
+    colorFilter: const ColorFilter.matrix([
+      -.64,
+      -.20,
+      -.04,
+      0,
+      237,
+      -.18,
+      -.65,
+      -.05,
+      0,
+      249,
+      -.12,
+      -.46,
+      -.26,
+      0,
+      247,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]),
+    child: tile,
+  );
+}
+
 /// Design tokens ported from the web app's `app-shell.css`.
 class AppColors {
   AppColors._();
@@ -9,7 +39,7 @@ class AppColors {
   static const lightInk = Color(0xFF10231F);
   static const lightMuted = Color(0xFF64736F);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurface2 = Color(0xFFF2F6F4);
+  static const lightSurface2 = Color(0xFFF3F6F5);
   static const lightBorder = Color(0xFFDBE5E1);
   static const lightGreen = Color(0xFF008F5B);
   static const lightGreenDark = Color(0xFF006E46);
@@ -17,15 +47,15 @@ class AppColors {
   static const lightBlueDark = Color(0xFF064694);
 
   // Dark
-  static const darkInk = Color(0xFFEDF7F2);
-  static const darkMuted = Color(0xFFA6B8B1);
-  static const darkSurface = Color(0xFF17221F);
-  static const darkSurface2 = Color(0xFF0D1513);
-  static const darkBorder = Color(0xFF30423C);
+  static const darkInk = Color(0xFFF0F6F4);
+  static const darkMuted = Color(0xFFB1C2BC);
+  static const darkSurface = Color(0xFF19262F);
+  static const darkSurface2 = Color(0xFF0E1715);
+  static const darkBorder = Color(0xFF354741);
   static const darkGreen = Color(0xFF20B878);
-  static const darkGreenDark = Color(0xFF15935E);
-  static const darkBlue = Color(0xFF4C9AF0);
-  static const darkBlueDark = Color(0xFF77B5FF);
+  static const darkGreenDark = Color(0xFF79E0B0);
+  static const darkBlue = Color(0xFF8AC2FF);
+  static const darkBlueDark = Color(0xFFABD4FF);
 
   // Brand accents (shared)
   static const red = Color(0xFFFA2020);
@@ -40,12 +70,15 @@ extension AppPalette on BuildContext {
   Color get ink => isDark ? AppColors.darkInk : AppColors.lightInk;
   Color get muted => isDark ? AppColors.darkMuted : AppColors.lightMuted;
   Color get surface => isDark ? AppColors.darkSurface : AppColors.lightSurface;
-  Color get surface2 => isDark ? AppColors.darkSurface2 : AppColors.lightSurface2;
+  Color get surface2 =>
+      isDark ? AppColors.darkSurface2 : AppColors.lightSurface2;
   Color get border => isDark ? AppColors.darkBorder : AppColors.lightBorder;
   Color get green => isDark ? AppColors.darkGreen : AppColors.lightGreen;
-  Color get greenDark => isDark ? AppColors.darkGreenDark : AppColors.lightGreenDark;
+  Color get greenDark =>
+      isDark ? AppColors.darkGreenDark : AppColors.lightGreenDark;
   Color get blue => isDark ? AppColors.darkBlue : AppColors.lightBlue;
-  Color get blueDark => isDark ? AppColors.darkBlueDark : AppColors.lightBlueDark;
+  Color get blueDark =>
+      isDark ? AppColors.darkBlueDark : AppColors.lightBlueDark;
 }
 
 class AppTheme {
@@ -64,10 +97,8 @@ class AppTheme {
     final muted = dark ? AppColors.darkMuted : AppColors.lightMuted;
 
     final base = ThemeData(brightness: brightness).textTheme;
-    final textTheme = GoogleFonts.interTextTheme(base).apply(
-      bodyColor: ink,
-      displayColor: ink,
-    );
+    final textTheme = GoogleFonts.interTextTheme(base)
+        .apply(bodyColor: ink, displayColor: ink);
 
     return ThemeData(
       useMaterial3: true,
@@ -89,10 +120,14 @@ class AppTheme {
       textTheme: textTheme,
       cardColor: surface,
       dividerColor: border,
+      dividerTheme: DividerThemeData(color: border, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: border),
@@ -109,7 +144,9 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
@@ -118,7 +155,9 @@ class AppTheme {
           minimumSize: const Size(0, 50),
           foregroundColor: ink,
           side: BorderSide(color: border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
@@ -129,10 +168,7 @@ class AppTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: dark ? AppColors.darkGreen : AppColors.lightGreen,
       ),
-      listTileTheme: ListTileThemeData(
-        textColor: ink,
-        iconColor: muted,
-      ),
+      listTileTheme: ListTileThemeData(textColor: ink, iconColor: muted),
     );
   }
 }
