@@ -12,15 +12,24 @@ class TransitIcon extends StatelessWidget {
   final bool boat;
   final Color color;
   final double size;
-  static const busSvg =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="16" rx="3"/><path d="M5 11h14M9 3v8M7 19v2m10-2v2M8 15h1m6 0h1"/></svg>';
   static const boatSvg =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V7h14v6M9 7V4h6v3M3 14l9-3 9 3-3 5H6zM2 21q2-2 4 0t4 0 4 0 4 0 4 0"/></svg>';
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12V6h14v6M9 6V3h6v3M2 14l10-4 10 4-3 5M2 14l3 5M2 21q2-2 5 0t5 0 5 0"/></svg>';
+
   @override
-  Widget build(BuildContext context) => SvgPicture.string(
-    boat ? boatSvg : busSvg,
-    width: size,
-    height: size,
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-  );
+  Widget build(BuildContext context) {
+    final tint = ColorFilter.mode(color, BlendMode.srcIn);
+    return boat
+        ? SvgPicture.string(
+            boatSvg,
+            width: size,
+            height: size,
+            colorFilter: tint,
+          )
+        : SvgPicture.asset(
+            'assets/svg/transit-bus.svg',
+            width: size,
+            height: size,
+            colorFilter: tint,
+          );
+  }
 }

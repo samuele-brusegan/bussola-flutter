@@ -295,7 +295,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     );
   }
 
-  void _openPassage(Passage p) async {
+  void _openPassage(Passage p, {bool navigation = false}) async {
     final timingPoint = p.timingPoints.isEmpty ? null : p.timingPoints.last;
     var tripId = p.tripId;
     if (tripId == null || tripId.isEmpty) {
@@ -340,6 +340,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       MaterialPageRoute(
         builder: (_) => TripDetailsScreen(
           tripId: tripId!,
+          navigation: navigation,
           stopId: _stationId,
           line: p.line,
           dest: p.destination,
@@ -475,7 +476,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                       (context, i) => _PassageCard(
                         passage: navPassages[i],
                         navigation: true,
-                        onTap: () => _openPassage(navPassages[i]),
+                        onTap: () =>
+                            _openPassage(navPassages[i], navigation: true),
                       ),
                       childCount: navPassages.length,
                     ),

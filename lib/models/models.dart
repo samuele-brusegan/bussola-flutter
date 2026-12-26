@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'line_palette.dart';
 
 /// GTFS stop.
@@ -26,16 +27,16 @@ class Stop {
   });
 
   factory Stop.fromJson(Map<String, dynamic> j) => Stop(
-        id: '${j['stop_id'] ?? ''}',
-        code: '${j['stop_code'] ?? j['stop_id'] ?? ''}',
-        name: j['stop_name'] ?? '',
-        desc: j['stop_desc'],
-        lat: _d(j['stop_lat']),
-        lon: _d(j['stop_lon']),
-        dataUrl: j['data_url'],
-        service: j['service'],
-        mode: j['mode'],
-      );
+    id: '${j['stop_id'] ?? ''}',
+    code: '${j['stop_code'] ?? j['stop_id'] ?? ''}',
+    name: j['stop_name'] ?? '',
+    desc: j['stop_desc'],
+    lat: _d(j['stop_lat']),
+    lon: _d(j['stop_lon']),
+    dataUrl: j['data_url'],
+    service: j['service'],
+    mode: j['mode'],
+  );
 }
 
 /// A departure of a line at a stop.
@@ -53,11 +54,11 @@ class Departure {
   });
 
   factory Departure.fromJson(Map<String, dynamic> j) => Departure(
-        tripId: '${j['trip_id'] ?? ''}',
-        time: '${j['time'] ?? ''}',
-        destination: '${j['destination'] ?? j['trip_headsign'] ?? ''}',
-        inMin: j['in_min'] is num ? (j['in_min'] as num).toInt() : null,
-      );
+    tripId: '${j['trip_id'] ?? ''}',
+    time: '${j['time'] ?? ''}',
+    destination: '${j['destination'] ?? j['trip_headsign'] ?? ''}',
+    inMin: j['in_min'] is num ? (j['in_min'] as num).toInt() : null,
+  );
 }
 
 /// A line serving a stop with its next departures.
@@ -83,18 +84,17 @@ class StopLine {
   });
 
   factory StopLine.fromJson(Map<String, dynamic> j) => StopLine(
-        routeId: '${j['route_id'] ?? ''}',
-        shortName: '${j['route_short_name'] ?? ''}',
-        longName: '${j['route_long_name'] ?? ''}',
-        service: '${j['service'] ?? ''}',
-        mode: '${j['mode'] ?? ''}',
-        color: parseColor(j['route_color'], fallback: const Color(0xFF0759B8)),
-        textColor: parseColor(j['route_text_color'], fallback: Colors.white),
-        departures: [
-          for (final d in (j['departures'] as List? ?? []))
-            Departure.fromJson(d)
-        ],
-      );
+    routeId: '${j['route_id'] ?? ''}',
+    shortName: '${j['route_short_name'] ?? ''}',
+    longName: '${j['route_long_name'] ?? ''}',
+    service: '${j['service'] ?? ''}',
+    mode: '${j['mode'] ?? ''}',
+    color: parseColor(j['route_color'], fallback: const Color(0xFF0759B8)),
+    textColor: parseColor(j['route_text_color'], fallback: Colors.white),
+    departures: [
+      for (final d in (j['departures'] as List? ?? [])) Departure.fromJson(d),
+    ],
+  );
 }
 
 /// Realtime vehicle position.
@@ -127,7 +127,12 @@ class Vehicle {
     required this.service,
   });
 
-  bool get hasPosition => lat != null && lon != null && lat!.abs() <= 90 && lon!.abs() <= 180 && (lat != 0 || lon != 0);
+  bool get hasPosition =>
+      lat != null &&
+      lon != null &&
+      lat!.abs() <= 90 &&
+      lon!.abs() <= 180 &&
+      (lat != 0 || lon != 0);
   bool get isRealtime => status == 'realtime';
 
   factory Vehicle.fromJson(Map<String, dynamic> j) {
@@ -142,11 +147,21 @@ class Vehicle {
       shortName: '${j['route_short_name'] ?? ''}',
       headsign: '${j['trip_headsign'] ?? ''}',
       status: '${j['status'] ?? 'scheduled'}',
-      delaySeconds:
-          j['delay_seconds'] is num ? (j['delay_seconds'] as num).toInt() : 0,
+      delaySeconds: j['delay_seconds'] is num
+          ? (j['delay_seconds'] as num).toInt()
+          : 0,
       lat: _d(pos?['lat']),
       lon: _d(pos?['lon']),
-      color: parseColor(j['route_color'], fallback: service=='navigation' ? catalogBadge(service, name.isEmpty ? '${j['route_id'] ?? ''}' : name)?.$1 ?? const Color(0xff5b5b5b) : busMapColor(name)),
+      color: parseColor(
+        j['route_color'],
+        fallback: service == 'navigation'
+            ? catalogBadge(
+                    service,
+                    name.isEmpty ? '${j['route_id'] ?? ''}' : name,
+                  )?.$1 ??
+                  const Color(0xff5b5b5b)
+            : busMapColor(name),
+      ),
       service: '${j['service'] ?? ''}',
     );
   }
@@ -167,11 +182,11 @@ class LineCatalogEntry {
   });
 
   factory LineCatalogEntry.fromJson(Map<String, dynamic> j) => LineCatalogEntry(
-        line: '${j['line'] ?? ''}',
-        name: '${j['name'] ?? ''}',
-        variantsCount: _i(j['variants_count']),
-        tripsCount: _i(j['trips_count']),
-      );
+    line: '${j['line'] ?? ''}',
+    name: '${j['name'] ?? ''}',
+    variantsCount: _i(j['variants_count']),
+    tripsCount: _i(j['trips_count']),
+  );
 }
 
 /// A stop belonging to a trip/variant.
@@ -197,15 +212,15 @@ class TripStop {
   });
 
   factory TripStop.fromJson(Map<String, dynamic> j) => TripStop(
-        id: '${j['id'] ?? j['stop_id'] ?? ''}',
-        name: '${j['name'] ?? j['stop_name'] ?? ''}',
-        lat: _d(j['lat'] ?? j['stop_lat']),
-        lng: _d(j['lng'] ?? j['stop_lon']),
-        seq: _i(j['seq'] ?? j['stop_sequence']),
-        time: j['time'],
-        arrivalTime: j['arrival_time'],
-        departureTime: j['departure_time'],
-      );
+    id: '${j['id'] ?? j['stop_id'] ?? ''}',
+    name: '${j['name'] ?? j['stop_name'] ?? ''}',
+    lat: _d(j['lat'] ?? j['stop_lat']),
+    lng: _d(j['lng'] ?? j['stop_lon']),
+    seq: _i(j['seq'] ?? j['stop_sequence']),
+    time: j['time'],
+    arrivalTime: j['arrival_time'],
+    departureTime: j['departure_time'],
+  );
 }
 
 /// A route variant (`/api/line-variants`).
@@ -231,17 +246,15 @@ class LineVariant {
   });
 
   factory LineVariant.fromJson(Map<String, dynamic> j) => LineVariant(
-        shapeId: '${j['shape_id'] ?? ''}',
-        headsign: '${j['headsign'] ?? ''}',
-        tripId: j['trip_id']?.toString(),
-        stopsCount: _i(j['stops_count']),
-        tripsCount: _i(j['trips_count']),
-        origin: '${j['origin'] ?? ''}',
-        terminus: '${j['terminus'] ?? ''}',
-        stops: [
-          for (final s in (j['stops'] as List? ?? [])) TripStop.fromJson(s)
-        ],
-      );
+    shapeId: '${j['shape_id'] ?? ''}',
+    headsign: '${j['headsign'] ?? ''}',
+    tripId: j['trip_id']?.toString(),
+    stopsCount: _i(j['stops_count']),
+    tripsCount: _i(j['trips_count']),
+    origin: '${j['origin'] ?? ''}',
+    terminus: '${j['terminus'] ?? ''}',
+    stops: [for (final s in (j['stops'] as List? ?? [])) TripStop.fromJson(s)],
+  );
 }
 
 /// A planned route (`/api/plan-route`).
@@ -263,10 +276,12 @@ class PlannedRoute {
   // The planner may include the wait before the first departure.
   static int _travelMinutes(Map<String, dynamic> json) {
     int? minutes(dynamic value) {
-      final match = RegExp(r'^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$').firstMatch('$value');
+      final match = RegExp(r'^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$')
+          .firstMatch('$value');
       if (match == null) return null;
       return int.parse(match[1]!) * 60 + int.parse(match[2]!);
     }
+
     final start = minutes(json['departure_time']);
     final end = minutes(json['arrival_time']);
     if (start == null || end == null) return _i(json['duration']);
@@ -274,14 +289,12 @@ class PlannedRoute {
   }
 
   factory PlannedRoute.fromJson(Map<String, dynamic> j) => PlannedRoute(
-        departureTime: '${j['departure_time'] ?? ''}',
-        arrivalTime: '${j['arrival_time'] ?? ''}',
-        duration: _travelMinutes(j),
-        legs: [
-          for (final l in (j['legs'] as List? ?? [])) RouteLeg.fromJson(l)
-        ],
-        raw: j,
-      );
+    departureTime: '${j['departure_time'] ?? ''}',
+    arrivalTime: '${j['arrival_time'] ?? ''}',
+    duration: _travelMinutes(j),
+    legs: [for (final l in (j['legs'] as List? ?? [])) RouteLeg.fromJson(l)],
+    raw: j,
+  );
 }
 
 class RouteLeg {
@@ -300,9 +313,14 @@ class RouteLeg {
   String get departure => '${raw['departure_time'] ?? raw['departure'] ?? ''}';
   String get arrival => '${raw['arrival_time'] ?? raw['arrival'] ?? ''}';
   String get tripId => '${raw['trip_id'] ?? ''}';
-  Color get color =>
-      parseColor(raw['route_color'], fallback: catalogBadge('${raw['service'] ?? raw['mode'] ?? type}',line)?.$1 ?? busMapColor(line));
-  Color get textColor => parseColor(raw['route_text_color'],fallback:lineInk(color));
+  Color get color => parseColor(
+    raw['route_color'],
+    fallback:
+        catalogBadge('${raw['service'] ?? raw['mode'] ?? type}', line)?.$1 ??
+        busMapColor(line),
+  );
+  Color get textColor =>
+      parseColor(raw['route_text_color'], fallback: lineInk(color));
 
   factory RouteLeg.fromJson(Map<String, dynamic> j) =>
       RouteLeg(type: '${j['type'] ?? 'transit'}', raw: j);
@@ -327,6 +345,9 @@ class LineShape {
   final Color color;
   final List<TripStop> path;
   final List<ShapePoint> shape;
+  final String? service;
+  final String? mode;
+  final int? groupNumber;
 
   const LineShape({
     required this.routeId,
@@ -336,21 +357,27 @@ class LineShape {
     required this.color,
     required this.path,
     required this.shape,
+    this.service,
+    this.mode,
+    this.groupNumber,
   });
 
   factory LineShape.fromJson(Map<String, dynamic> j) => LineShape(
-        routeId: '${j['route_id'] ?? ''}',
-        tripId: j['trip_id']?.toString(),
-        shortName: '${j['route_short_name'] ?? ''}',
-        longName: '${j['route_long_name'] ?? ''}',
-        color: parseColor(j['route_color'], fallback: const Color(0xFF0759B8)),
-        path: [
-          for (final p in (j['path'] as List? ?? [])) TripStop.fromJson(p)
-        ],
-        shape: [
-          for (final p in (j['shape'] as List? ?? [])) ShapePoint.fromJson(p)
-        ],
-      );
+    routeId: '${j['route_id'] ?? ''}',
+    tripId: j['trip_id']?.toString(),
+    shortName: '${j['route_short_name'] ?? ''}',
+    longName: '${j['route_long_name'] ?? ''}',
+    color: parseColor(j['route_color'], fallback: const Color(0xFF0759B8)),
+    path: [for (final p in (j['path'] as List? ?? [])) TripStop.fromJson(p)],
+    shape: [
+      for (final p in (j['shape'] as List? ?? [])) ShapePoint.fromJson(p),
+    ],
+    service: j['service']?.toString(),
+    mode: j['mode']?.toString(),
+    groupNumber: j['group_number'] is num
+        ? (j['group_number'] as num).toInt()
+        : int.tryParse('${j['group_number']}'),
+  );
 }
 
 Color parseColor(dynamic value, {required Color fallback}) {

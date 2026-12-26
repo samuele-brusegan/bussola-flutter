@@ -44,6 +44,49 @@ List<PlannedRoute> orderRoutes(
   return ranked.map((item) => item.$2).toList();
 }
 
+/// The server accepts departure times only. Probe earlier windows until
+/// a feasible journey is found, then move closer to the requested arrival.
+Future<List<PlannedRoute>> routesByArrival(
+  TimeOfDay limit,
+  Future<List<PlannedRoute>> Function(TimeOfDay) fetch,
+) async {
+  final end = limit.hour * 60 + limit.minute;
+  final found = <String, PlannedRoute>{};
+  int low = 0, high = end, start = (end - 60).clamp(0, end);
+  for (var i = 0; i < 4; i++) {
+    final rows = await fetch(TimeOfDay(hour: start ~/ 60, minute: start % 60));
+    var feasible = false;
+    for (final r in rows) {
+      final dep = clockMinutes(r.departureTime),
+          arr = clockMinutes(r.arrivalTime);
+      if (dep < start ||
+          arr < dep ||
+          arr > end ||
+          (int.tryParse('${r.raw["day_offset"]}') ?? 0) > 0) {
+        continue;
+      }
+      feasible = true;
+      found['${r.departureTime}/${r.arrivalTime}/${r.legs.map((l) => l.line).join(",")}'] =
+          r;
+      if (dep >= low) low = dep + 1;
+    }
+    if (feasible) {
+      if (low >= high) break;
+      start = (low + high) ~/ 2;
+    } else {
+      high = start;
+      if (high <= low) break;
+      start = found.isEmpty
+          ? (start - 60 * (1 << i)).clamp(0, end)
+          : (low + high) ~/ 2;
+    }
+  }
+  return found.values.toList()..sort(
+    (a, b) =>
+        clockMinutes(b.departureTime).compareTo(clockMinutes(a.departureTime)),
+  );
+}
+
 class RouteResultsScreen extends StatefulWidget {
   final Map<String, dynamic> origin;
   final Map<String, dynamic> destination;
@@ -52,6 +95,7 @@ class RouteResultsScreen extends StatefulWidget {
   final String optimize;
   final TimeOfDay? returnTime;
   final TimeOfDay? deadline;
+  final bool arrivalOnly;
 
   const RouteResultsScreen({
     super.key,
@@ -62,6 +106,7 @@ class RouteResultsScreen extends StatefulWidget {
     required this.optimize,
     this.returnTime,
     this.deadline,
+    this.arrivalOnly = false,
   });
 
   @override
@@ -141,22 +186,27 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final routes = await _plan(
-        _apiValue(widget.origin),
-        _apiValue(widget.destination),
-        DateFormat('yyyy-MM-dd').format(widget.date),
-        _hhmm(widget.time),
-        fromService: '${widget.origin['service']}',
-        toService: '${widget.destination['service']}',
-      );
+      Future<List<PlannedRoute>> fetch(TimeOfDay at) async =>
+          await _plan(
+            _apiValue(widget.origin),
+            _apiValue(widget.destination),
+            DateFormat('yyyy-MM-dd').format(widget.date),
+            _hhmm(at),
+            fromService: '${widget.origin['service']}',
+            toService: '${widget.destination['service']}',
+          ) ??
+          [];
+      final routes = widget.arrivalOnly
+          ? await routesByArrival(widget.time, fetch)
+          : await fetch(widget.time);
       if (!mounted) return;
       setState(() {
         _routes = routes;
         if (!_returnTab) _resetComparison();
       });
-      _enrichRealtime(routes ?? []);
+      _enrichRealtime(routes);
       Storage.setJson(Storage.routeResultsCache, {
-        'routes': [for (final r in routes ?? []) r.raw],
+        'routes': [for (final r in routes) r.raw],
         'ts': DateTime.now().millisecondsSinceEpoch,
       });
     } catch (e) {
@@ -268,34 +318,37 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                 showBack: true,
                 title: context.l10n.travelSolutions,
                 subtitle:
-                    '${from['name']} → ${to['name']}\n${df.format(widget.date)} · ${_hhmm(_returnTab ? widget.returnTime! : widget.time)}',
+                    '${from['name']} → ${to['name']}\n${df.format(widget.date)} · ${widget.arrivalOnly && !_returnTab ? context.l10n.arriveBy : ''} ${_hhmm(_returnTab ? widget.returnTime! : widget.time)}',
               ),
             ),
-            SliverToBoxAdapter(
-              child: ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: Text(context.l10n.arriveBy),
-                subtitle: Text(_deadlines[_returnTab]?.format(context) ?? '—'),
-                trailing: _deadlines[_returnTab] == null
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () =>
-                            setState(() => _deadlines.remove(_returnTab)),
-                      ),
-                onTap: () async {
-                  final time = await showTimePicker(
-                    context: context,
-                    initialTime:
-                        _deadlines[_returnTab] ??
-                        (_returnTab ? widget.returnTime! : widget.time),
-                  );
-                  if (mounted && time != null) {
-                    setState(() => _deadlines[_returnTab] = time);
-                  }
-                },
+            if (!widget.arrivalOnly || _returnTab)
+              SliverToBoxAdapter(
+                child: ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: Text(context.l10n.arriveBy),
+                  subtitle: Text(
+                    _deadlines[_returnTab]?.format(context) ?? '—',
+                  ),
+                  trailing: _deadlines[_returnTab] == null
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () =>
+                              setState(() => _deadlines.remove(_returnTab)),
+                        ),
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime:
+                          _deadlines[_returnTab] ??
+                          (_returnTab ? widget.returnTime! : widget.time),
+                    );
+                    if (mounted && time != null) {
+                      setState(() => _deadlines[_returnTab] = time);
+                    }
+                  },
+                ),
               ),
-            ),
             if (widget.returnTime != null)
               SliverToBoxAdapter(
                 child: Padding(

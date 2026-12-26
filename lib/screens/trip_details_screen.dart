@@ -9,6 +9,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api/api_client.dart';
+import '../services/hyper_island.dart';
 
 import 'package:timezone/timezone.dart' as tz;
 
@@ -36,6 +37,7 @@ class TripDetailsScreen extends StatefulWidget {
   final String? time;
   final bool realtime;
   final String? contextStop;
+  final bool navigation;
 
   const TripDetailsScreen({
     super.key,
@@ -46,6 +48,7 @@ class TripDetailsScreen extends StatefulWidget {
     this.time,
     this.realtime = false,
     this.contextStop,
+    this.navigation = false,
   });
 
   @override
@@ -86,11 +89,81 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
   final _mapRevision = ValueNotifier<int>(0);
   bool _fetching = false;
   Timer? _timer;
+  bool island = false;
+
+  Future<void> chooseStop(String line) async {
+    if (!await HyperIsland.enabled()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${context.l10n.profileTab} → HyperIsland')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final stops = _stops!;
+    final it = Localizations.localeOf(context).languageCode == 'it';
+    final id = widget.tripId;
+    final index = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(
+                it
+                    ? 'HyperIsland · Dove sali?'
+                    : 'HyperIsland · Where do you board?',
+              ),
+            ),
+            if (TripWatch.active.containsKey(id))
+              ListTile(
+                leading: const Icon(Icons.stop_circle_outlined),
+                title: Text(it ? 'Smetti di seguire' : 'Stop tracking'),
+                onTap: () => Navigator.pop(ctx, -1),
+              ),
+            for (int i = 0; i < stops.length; i++)
+              if (TripWatch.eligible(stops[i], _vehicle?.delaySeconds ?? 0))
+                ListTile(
+                  selected:
+                      widget.stopId?.split('-').contains(stops[i].id) == true,
+                  title: Text(stops[i].name),
+                  subtitle: Text(
+                    'ID ${stops[i].id} · ${stops[i].arrivalTime ?? stops[i].time}',
+                  ),
+                  onTap: () => Navigator.pop(ctx, i),
+                ),
+          ],
+        ),
+      ),
+    );
+    if (index == null || !mounted) return;
+    if (index < 0) {
+      TripWatch.active[id]?.stop();
+    } else if (await NotificationsService.requestNotificationPermission()) {
+      final service = widget.navigation || _vehicle?.service == 'navigation'
+          ? 'navigation'
+          : 'bus';
+      final badge = await LineColors.badge(service, line);
+      if (mounted) {
+        TripWatch(id, line, stops, index, it, service, badge).start(_vehicle);
+      }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.notifDenied)));
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+    HyperIsland.tripSupported().then((ok) {
+      if (ok && mounted) setState(() => island = true);
+    });
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _loadVehicle());
   }
 
@@ -130,7 +203,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     _fetching = true;
     try {
       final rt = await ApiClient.get('/api/realtime/vehicles', {
-        'service': 'automobilistico',
+        'service': widget.navigation ? 'navigation' : 'automobilistico',
         // The trip filter excludes passing buses. Filter positions locally.
       });
       final vehicles = [
@@ -266,11 +339,25 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
               subtitle: _subtitle(),
               brand: line.isEmpty ? null : null,
               actions: [
+                if (island && _stops != null)
+                  IconButton(
+                    tooltip: 'HyperIsland',
+                    color: Colors.white,
+                    icon: Icon(
+                      TripWatch.active.containsKey(widget.tripId)
+                          ? Icons.sensors
+                          : Icons.notifications_active_outlined,
+                    ),
+                    onPressed: () => chooseStop(line),
+                  ),
                 if (line.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(right: 0),
                     child: FutureBuilder<(Color, Color)>(
-                      future: LineColors.badge('bus', line),
+                      future: LineColors.badge(
+                        widget.navigation ? 'navigation' : 'bus',
+                        line,
+                      ),
                       builder: (context, snap) {
                         final (bg, fg) =
                             snap.data ?? LineColors.fallbackBadge(line);
@@ -511,6 +598,126 @@ class _MapFab extends StatelessWidget {
       shape: const CircleBorder(),
       child: const Icon(Icons.map_outlined, color: Colors.white),
     );
+  }
+}
+
+class TripWatch {
+  final String trip, line;
+  final List<TripStop> stops;
+  final int target;
+  final bool it;
+  final String service;
+  final (Color, Color) badge;
+  TripWatch(
+    this.trip,
+    this.line,
+    this.stops,
+    this.target,
+    this.it,
+    this.service,
+    this.badge,
+  );
+  static final active = <String, TripWatch>{};
+  static Timer? timer;
+  static bool busy = false;
+  int get id => 0x20000000 | (trip.hashCode & 0x1fffffff);
+  static int remaining(TripStop s, int delay) {
+    final now = tz.TZDateTime.now(tz.getLocation('Europe/Rome'));
+    final diff =
+        timeToSec(s.arrivalTime ?? s.time) +
+        delay -
+        now.hour * 3600 -
+        now.minute * 60 -
+        now.second;
+    return (diff + 43200) % 86400 - 43200;
+  }
+
+  static bool eligible(TripStop s, int delay) =>
+      (s.arrivalTime ?? s.time ?? '').isNotEmpty && remaining(s, delay) > 0;
+  void start(Vehicle? v) {
+    active[trip] = this;
+    publish(v);
+    timer ??= Timer.periodic(const Duration(seconds: 25), (_) async {
+      if (busy) return;
+      busy = true;
+      try {
+        final data = await ApiClient.get('/api/realtime/vehicles', {
+          if (!active.values.any((w) => w.service == 'navigation'))
+            'service': 'automobilistico',
+        });
+        final vehicles = {
+          for (final row in data['vehicles'])
+            "${row['trip_id']}": Vehicle.fromJson(
+              Map<String, dynamic>.from(row),
+            ),
+        };
+        for (final watch in active.values.toList()) {
+          watch.publish(vehicles[watch.trip]);
+        }
+      } catch (_) {
+        for (final watch in active.values.toList()) {
+          watch.publish(null);
+        }
+      } finally {
+        busy = false;
+      }
+    });
+  }
+
+  Future<void> stop() async {
+    active.remove(trip);
+    if (active.isEmpty) {
+      timer?.cancel();
+      timer = null;
+    }
+    try {
+      await HyperIsland.channel.invokeMethod<void>('cancel', {'id': id});
+    } catch (_) {}
+  }
+
+  void publish(Vehicle? v) {
+    if (v?.isRealtime != true) {
+      v = null;
+    }
+    final delay = v?.delaySeconds ?? 0;
+    final dest = stops[target];
+    final sec = remaining(dest, delay);
+    if (sec <= 0) {
+      stop();
+      return;
+    }
+    final next = stops
+        .take(target + 1)
+        .firstWhere(
+          (s) => eligible(s, delay) && remaining(s, delay) <= sec,
+          orElse: () => dest,
+        );
+    final min = (sec / 60).ceil();
+    final title =
+        '$line · ${it ? "Prossima" : "Next"}: ${next.name} (${next.id})';
+    final body =
+        '${dest.name} (${dest.id}) · ${it ? "tra" : "in"} $min min · ${v == null ? (it ? "Orario" : "Scheduled") : (it ? "Stima" : "Estimate")}';
+    HyperIsland.send({
+      'id': id,
+      'tripId': trip,
+      'stopId': dest.id,
+      'line': line,
+      'mode': service,
+      'bg': badge.$1.toARGB32(),
+      'fg': badge.$2.toARGB32(),
+      'title': title,
+      'body': body,
+      'criticalText': '$line·${min}m'.length <= 7 && line.isNotEmpty
+          ? '$line·${min}m'
+          : '${min}m',
+      'timeout': sec.clamp(1, 90) * 1000,
+      'payload': HyperIsland.payload(
+        title,
+        body,
+        '$line · $min min',
+        DateTime.now().millisecondsSinceEpoch,
+      ),
+    });
   }
 }
 

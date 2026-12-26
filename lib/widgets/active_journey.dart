@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../services/hyper_island.dart';
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -20,6 +23,7 @@ Future<void> setJourney(Map<String, dynamic>? value) async {
     await Storage.setJson('active_journey', value);
   }
   currentJourney.value = value;
+  await HyperIsland.send();
 }
 
 typedef JourneyStep = ({
@@ -76,6 +80,65 @@ List<JourneyStep> journeySteps(PlannedRoute route, Map updates) {
   return steps;
 }
 
+Map<String, Object>? islandState(
+  List<JourneyStep> steps,
+  int minute,
+  AppLocalizations l,
+  int sequence,
+) {
+  if (steps.isEmpty || minute < steps.first.begin - 60) return null;
+  final step = steps.where((s) => s.end > minute).firstOrNull;
+  if (step == null) return null;
+  final walking = step.leg.type == 'walking';
+  final board = !walking && minute < step.begin;
+  final target = board ? step.begin : step.end;
+  final action = step.cancelled
+      ? l.rideCancelled
+      : walking
+      ? l.rideWalk
+      : board
+      ? l.rideBoard
+      : l.rideExit;
+  final name = board || step.cancelled ? step.leg.fromName : step.leg.toName;
+  final line = walking ? l.walk : step.leg.line;
+  final time =
+      '${((target ~/ 60) % 24).toString().padLeft(2, "0")}:${(target % 60).toString().padLeft(2, "0")}';
+  final compact = step.cancelled ? l.rideCancelled : '$line · $time';
+  final title = walking ? action : '$line · $action';
+  final body = step.cancelled
+      ? name
+      : '$name · $time · ${step.live ? l.realtimeLabel : l.ridePlan}';
+  return {
+    'title': title,
+    'mode': walking
+        ? 'walking'
+        : (['navigation', 'ferry', 'waterbus', 'boat', 'vaporetto'].contains(
+                    (step.leg.raw['service'] ??
+                            step.leg.raw['mode'] ??
+                            step.leg.type)
+                        .toString()
+                        .toLowerCase(),
+                  ) ||
+                  '${step.leg.raw['route_type']}' == '4'
+              ? 'navigation'
+              : 'bus'),
+    if (!walking) ...{
+      'line': line,
+      'tripId': step.leg.tripId,
+      'stopId': '${step.leg.raw[board ? "origin_id" : "destination_id"] ?? ""}',
+      'bg': step.leg.color.toARGB32(),
+      'fg': step.leg.textColor.toARGB32(),
+    },
+    'criticalText': step.cancelled ? '×' : time,
+    'body': body,
+    'payload': HyperIsland.payload(title, body, compact, sequence),
+    'timeout': ((target - minute) * 60000 - (sequence % 60000)).clamp(
+      1000,
+      86400000,
+    ),
+  };
+}
+
 class ActiveJourney extends StatefulWidget {
   final Map<String, dynamic> data;
   const ActiveJourney({super.key, required this.data});
@@ -105,7 +168,9 @@ class _ActiveJourneyState extends State<ActiveJourney> {
   @override
   void initState() {
     super.initState();
-    refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) refresh();
+    });
     timer = Timer.periodic(const Duration(seconds: 45), (_) => refresh());
   }
 
@@ -115,6 +180,20 @@ class _ActiveJourneyState extends State<ActiveJourney> {
     super.dispose();
   }
 
+  void publish(Map data) {
+    if (!mounted || !identical(currentJourney.value, widget.data)) return;
+    unawaited(
+      HyperIsland.send(
+        islandState(
+          journeySteps(route, data),
+          minute,
+          context.l10n,
+          DateTime.now().millisecondsSinceEpoch,
+        ),
+      ),
+    );
+  }
+
   Future<void> refresh() async {
     final ids = route.legs
         .map((l) => l.tripId)
@@ -122,13 +201,18 @@ class _ActiveJourneyState extends State<ActiveJourney> {
         .join(',');
     final steps = journeySteps(route, {});
     if (steps.isEmpty ||
-        ids.isEmpty ||
         minute < steps.first.begin - 60 ||
         minute > steps.last.end + 120) {
       if (mounted) setState(() => updates = {});
+      publish({});
       return;
     }
     Map result = {};
+    if (updates.isEmpty) publish({});
+    if (ids.isEmpty) {
+      if (mounted) setState(() {});
+      return;
+    }
     try {
       final data = await ApiClient.get('/api/journey-updates', {
         'tripIds': ids,
@@ -136,6 +220,7 @@ class _ActiveJourneyState extends State<ActiveJourney> {
       if (data is Map) result = data;
     } catch (_) {}
     if (mounted) setState(() => updates = result);
+    publish(result);
   }
 
   @override

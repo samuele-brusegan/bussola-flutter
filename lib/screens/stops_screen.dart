@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/service_switch.dart';
 import '../l10n/l10n_ext.dart';
 import '../widgets/stop_row.dart';
 import '../services/stops_service.dart';
@@ -43,14 +44,26 @@ class _StopsScreenState extends State<StopsScreen> {
     final pos = await StopsService.locate();
     if (!mounted) return;
     if (pos == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.l10n.geoUnavailable)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.geoUnavailable),
+          action: SnackBarAction(
+            label: StopsService.locationAction(context.l10n),
+            onPressed: () async {
+              if (!await StopsService.openLocationSettings() && mounted) {
+                _locate();
+              }
+            },
+          ),
+        ),
+      );
+
       return;
     }
     setState(() {
       _zone = null;
       _near = StopsService.nearby(
-        _groups ?? [],
+        (_groups ?? <StopGroup>[]).where(_matches).toList(),
         pos.latitude,
         pos.longitude,
         count: 12,
@@ -59,6 +72,9 @@ class _StopsScreenState extends State<StopsScreen> {
   }
 
   String? _zone;
+  String _mode = 'both';
+  bool _matches(StopGroup g) =>
+      _mode == 'both' || g.isNavigation == (_mode == 'navigation');
 
   @override
   void initState() {
@@ -80,10 +96,10 @@ class _StopsScreenState extends State<StopsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = _groups ?? const <StopGroup>[];
+    final groups = (_groups ?? const <StopGroup>[]).where(_matches).toList();
     final l = context.l10n;
     final zones = StopsService.zones(groups);
-    final base = _near ?? zones[_zone] ?? groups;
+    final base = _near?.where(_matches).toList() ?? zones[_zone] ?? groups;
     final filtered = StopsService.search(base, _query);
     final byId = {
       for (final g in groups)
@@ -110,6 +126,14 @@ class _StopsScreenState extends State<StopsScreen> {
               showBack: Navigator.canPop(context),
               title: l.navStops,
               actions: [
+                ServiceSwitch(
+                  mode: _mode,
+                  onChanged: (m) => setState(() {
+                    _mode = m;
+                    _zone = null;
+                    _near = null;
+                  }),
+                ),
                 IconButton(
                   color: Colors.white,
                   tooltip: l.actSchedules,

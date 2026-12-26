@@ -98,6 +98,156 @@ abstract class AppLocalizations {
     Locale('it'),
   ];
 
+  /// No description provided for @browse.
+  ///
+  /// In it, this message translates to:
+  /// **'Sfoglia le linee'**
+  String get browse;
+
+  /// No description provided for @shareApp.
+  ///
+  /// In it, this message translates to:
+  /// **'Condividi'**
+  String get shareApp;
+
+  /// No description provided for @browserOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri nel browser'**
+  String get browserOpen;
+
+  /// No description provided for @locationWhy.
+  ///
+  /// In it, this message translates to:
+  /// **'La posizione serve a trovare le fermate vicine e a centrarti sulla mappa. Puoi anche cercare a mano.'**
+  String get locationWhy;
+
+  /// No description provided for @alertsWhy.
+  ///
+  /// In it, this message translates to:
+  /// **'Ti chiederemo il permesso di inviare notifiche per gli avvisi e i promemoria che scegli.'**
+  String get alertsWhy;
+
+  /// No description provided for @exactWhy.
+  ///
+  /// In it, this message translates to:
+  /// **'Android ti chiederà di consentire sveglie e promemoria per avvisarti all’orario scelto.'**
+  String get exactWhy;
+
+  /// No description provided for @proceed.
+  ///
+  /// In it, this message translates to:
+  /// **'Continua'**
+  String get proceed;
+
+  /// No description provided for @arrivalOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo arrivo'**
+  String get arrivalOnly;
+
+  /// No description provided for @addressError.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca indirizzi non disponibile'**
+  String get addressError;
+
+  /// No description provided for @weekly.
+  ///
+  /// In it, this message translates to:
+  /// **'Da lunedì a venerdì'**
+  String get weekly;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i giorni'**
+  String get everyDay;
+
+  /// No description provided for @setupAlerts.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli una fermata, poi imposta i giorni e gli orari in cui vuoi ricevere avvisi.'**
+  String get setupAlerts;
+
+  /// No description provided for @appearanceHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Tema e lingua dell’app'**
+  String get appearanceHelp;
+
+  /// No description provided for @dataHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutorial, privacy, assistenza e crediti'**
+  String get dataHelp;
+
+  /// No description provided for @favHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci le fermate salvate sul dispositivo'**
+  String get favHelp;
+
+  /// No description provided for @travelHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine dei percorsi e mezzi visibili sulla mappa'**
+  String get travelHelp;
+
+  /// No description provided for @gpsOff.
+  ///
+  /// In it, this message translates to:
+  /// **'Posizione disattivata. Apri le impostazioni'**
+  String get gpsOff;
+
+  /// No description provided for @gpsDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Consenti la posizione nelle impostazioni'**
+  String get gpsDenied;
+
+  /// No description provided for @addressHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Via, numero civico e comune'**
+  String get addressHint;
+
+  /// No description provided for @weekRoutes.
+  ///
+  /// In it, this message translates to:
+  /// **'Varianti della settimana'**
+  String get weekRoutes;
+
+  /// No description provided for @pickMapLine.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli una linea per vedere il percorso'**
+  String get pickMapLine;
+
+  /// No description provided for @alertDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto il giorno'**
+  String get alertDay;
+
+  /// No description provided for @alertMorning.
+  ///
+  /// In it, this message translates to:
+  /// **'Mattina'**
+  String get alertMorning;
+
+  /// No description provided for @alertEvening.
+  ///
+  /// In it, this message translates to:
+  /// **'Pomeriggio'**
+  String get alertEvening;
+
+  /// No description provided for @alertFilterHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Questi filtri valgono per tutte le fermate. Lasciali vuoti per usare solo le scelte di ciascuna fermata.'**
+  String get alertFilterHelp;
+
   /// No description provided for @appTitle.
   ///
   /// In it, this message translates to:
@@ -143,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @addWatch.
   ///
   /// In it, this message translates to:
-  /// **'+ Aggiungi tratta'**
+  /// **'Aggiungi fermata'**
   String get addWatch;
 
   /// No description provided for @whenAlerts.
@@ -773,7 +923,7 @@ abstract class AppLocalizations {
   /// No description provided for @journeyResume.
   ///
   /// In it, this message translates to:
-  /// **'Riprendi viaggio'**
+  /// **'Riprendi'**
   String get journeyResume;
 
   /// No description provided for @modify.
@@ -1445,19 +1595,19 @@ abstract class AppLocalizations {
   /// No description provided for @optTime.
   ///
   /// In it, this message translates to:
-  /// **'tempo'**
+  /// **'Tempo'**
   String get optTime;
 
   /// No description provided for @optTransfers.
   ///
   /// In it, this message translates to:
-  /// **'cambi'**
+  /// **'Cambi'**
   String get optTransfers;
 
   /// No description provided for @optWalking.
   ///
   /// In it, this message translates to:
-  /// **'a piedi'**
+  /// **'A piedi'**
   String get optWalking;
 
   /// No description provided for @returnTrip.

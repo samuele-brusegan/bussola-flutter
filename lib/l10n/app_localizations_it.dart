@@ -10,6 +10,86 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
+  String get browse => 'Sfoglia le linee';
+
+  @override
+  String get shareApp => 'Condividi';
+
+  @override
+  String get browserOpen => 'Apri nel browser';
+
+  @override
+  String get locationWhy =>
+      'La posizione serve a trovare le fermate vicine e a centrarti sulla mappa. Puoi anche cercare a mano.';
+
+  @override
+  String get alertsWhy =>
+      'Ti chiederemo il permesso di inviare notifiche per gli avvisi e i promemoria che scegli.';
+
+  @override
+  String get exactWhy =>
+      'Android ti chiederà di consentire sveglie e promemoria per avvisarti all’orario scelto.';
+
+  @override
+  String get proceed => 'Continua';
+
+  @override
+  String get arrivalOnly => 'Solo arrivo';
+
+  @override
+  String get addressError => 'Ricerca indirizzi non disponibile';
+
+  @override
+  String get weekly => 'Da lunedì a venerdì';
+
+  @override
+  String get everyDay => 'Tutti i giorni';
+
+  @override
+  String get setupAlerts =>
+      'Scegli una fermata, poi imposta i giorni e gli orari in cui vuoi ricevere avvisi.';
+
+  @override
+  String get appearanceHelp => 'Tema e lingua dell’app';
+
+  @override
+  String get dataHelp => 'Tutorial, privacy, assistenza e crediti';
+
+  @override
+  String get favHelp => 'Gestisci le fermate salvate sul dispositivo';
+
+  @override
+  String get travelHelp => 'Ordine dei percorsi e mezzi visibili sulla mappa';
+
+  @override
+  String get gpsOff => 'Posizione disattivata. Apri le impostazioni';
+
+  @override
+  String get gpsDenied => 'Consenti la posizione nelle impostazioni';
+
+  @override
+  String get addressHint => 'Via, numero civico e comune';
+
+  @override
+  String get weekRoutes => 'Varianti della settimana';
+
+  @override
+  String get pickMapLine => 'Scegli una linea per vedere il percorso';
+
+  @override
+  String get alertDay => 'Tutto il giorno';
+
+  @override
+  String get alertMorning => 'Mattina';
+
+  @override
+  String get alertEvening => 'Pomeriggio';
+
+  @override
+  String get alertFilterHelp =>
+      'Questi filtri valgono per tutte le fermate. Lasciali vuoti per usare solo le scelte di ciascuna fermata.';
+
+  @override
   String get appTitle => 'Bussolà';
 
   @override
@@ -32,7 +112,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get watchStops => 'Avvisi alle fermate';
 
   @override
-  String get addWatch => '+ Aggiungi tratta';
+  String get addWatch => 'Aggiungi fermata';
 
   @override
   String get whenAlerts => 'Giorni, orari e tipi di avviso';
@@ -362,7 +442,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get journeySection => 'Il tuo ultimo viaggio';
 
   @override
-  String get journeyResume => 'Riprendi viaggio';
+  String get journeyResume => 'Riprendi';
 
   @override
   String get modify => 'Modifica';
@@ -723,13 +803,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get optimizeFor => 'Ottimizza per';
 
   @override
-  String get optTime => 'tempo';
+  String get optTime => 'Tempo';
 
   @override
-  String get optTransfers => 'cambi';
+  String get optTransfers => 'Cambi';
 
   @override
-  String get optWalking => 'a piedi';
+  String get optWalking => 'A piedi';
 
   @override
   String get returnTrip => 'Ritorno';

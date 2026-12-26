@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../widgets/map_history.dart';
+
 import 'package:flutter/material.dart';
 
 import '../widgets/vehicle_badge.dart';
@@ -64,10 +66,10 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           ['both', 'automobilistico', 'navigation'].contains(saved) &&
           mounted) {
         setState(() => _mode = saved);
-        _load();
       }
+      if (mounted) _load();
     });
-    _load();
+
     _timer = Timer.periodic(const Duration(seconds: 25), (_) {
       if (!_loading && ModalRoute.of(context)?.isCurrent == true) {
         _load();
@@ -172,10 +174,28 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
 
   Future<void> _goToUser() async {
     final pos = await StopsService.locate();
-    if (pos == null || !mounted) return;
+    if (!mounted) return;
+    if (pos == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(StopsService.locationAction(context.l10n)),
+          action: SnackBarAction(
+            label: context.l10n.retry,
+            onPressed: () async {
+              if (!await StopsService.openLocationSettings() && mounted) {
+                _goToUser();
+              }
+            },
+          ),
+        ),
+      );
+      return;
+    }
     final ll = LatLng(pos.latitude, pos.longitude);
     setState(() => _userPos = ll);
-    _mapCtl.move(ll, 15);
+    if (!_firstLoad && (_error == null || _vehicles.isNotEmpty)) {
+      _mapCtl.move(ll, 15);
+    }
   }
 
   String get _updated => _lastUpdate == null
@@ -196,7 +216,8 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
         (v) =>
             (_searchLine && v.shortName.toLowerCase().contains(q)) ||
             (_searchTrip &&
-                (v.tripId.toLowerCase().contains(q) ||
+                (v.vehicleId.toLowerCase().contains(q) ||
+                    v.tripId.toLowerCase().contains(q) ||
                     v.routeId.toLowerCase().contains(q))) ||
             (_searchDest && v.headsign.toLowerCase().contains(q)),
       );
@@ -258,7 +279,22 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _query = v),
+              onSubmitted: (value) async {
+                await MapHistory.remember(
+                  'live',
+                  value,
+                  service: locatedList.firstOrNull?.service ?? _mode,
+                );
+                if (mounted) setState(() {});
+              },
             ),
+          ),
+          MapHistory(
+            scope: 'live',
+            select: (v) => setState(() {
+              _searchCtl.text = v;
+              _query = v;
+            }),
           ),
           if (_settingsOpen) _settingsPanel(l10n),
           Expanded(
@@ -290,7 +326,17 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                                   width: 34,
                                   height: 34,
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _selected = v),
+                                    onTap: () async {
+                                      setState(() => _selected = v);
+                                      await MapHistory.remember(
+                                        'live',
+                                        _query.trim().isEmpty
+                                            ? v.shortName
+                                            : _query,
+                                        service: v.service,
+                                      );
+                                      if (mounted) setState(() {});
+                                    },
                                     child: VehicleBadge(vehicle: v),
                                   ),
                                 ),

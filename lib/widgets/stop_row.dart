@@ -25,10 +25,19 @@ class StopRow extends StatelessWidget {
     final narrow = MediaQuery.sizeOf(context).width <= 365;
     const corner = Radius.circular(17);
     return Material(
-      color: context.isDark ? const Color(0xff192622) : context.surface,
-      borderRadius: BorderRadius.vertical(
-        top: first ? corner : Radius.zero,
-        bottom: last ? corner : Radius.zero,
+      color: context.surface == Colors.black
+          ? Colors.black
+          : context.isDark
+          ? const Color(0xff192622)
+          : context.surface,
+      shape: RoundedRectangleBorder(
+        side: context.surface == Colors.black
+            ? const BorderSide(color: Color(0xff454545))
+            : BorderSide.none,
+        borderRadius: BorderRadius.vertical(
+          top: first ? corner : Radius.zero,
+          bottom: last ? corner : Radius.zero,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

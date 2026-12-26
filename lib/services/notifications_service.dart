@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'permission_prompt.dart';
+
 import 'package:workmanager/workmanager.dart';
 
 import '../api/api_client.dart';
@@ -120,6 +122,32 @@ class NotificationsService {
       await Storage.getJson('alert_preferences', {}),
     ),
   };
+  static bool hasWindows(Map stop) =>
+      (stop['windows'] as List?)?.isNotEmpty == true;
+  static bool matchesPassage(
+    Map stop,
+    Map<String, dynamic> prefs,
+    DateTime now,
+    String time,
+  ) {
+    if (!hasWindows(stop)) return windowOpen(prefs, now);
+    final minutes = passageMinutes(time);
+    var eta = now.add(Duration(minutes: minutes ?? 0));
+    final match = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(time);
+    if (match != null) {
+      var delta =
+          int.parse(match[1]!) * 60 +
+          int.parse(match[2]!) -
+          now.hour * 60 -
+          now.minute;
+      if (delta < -720) delta += 1440;
+      eta = now.add(Duration(minutes: delta));
+    }
+    return (stop['windows'] as List).any(
+      (w) => windowOpen(Map<String, dynamic>.from(w), eta),
+    );
+  }
+
   static bool windowOpen(Map<String, dynamic> prefs, DateTime time) {
     final start = prefs['from'] as String, end = prefs['to'] as String;
     final clock =
@@ -245,7 +273,7 @@ class NotificationsService {
     await sync();
   }
 
-  static Future<bool> _requestPermission() async {
+  static Future<bool> requestNotificationPermission() async {
     await init();
     if (kIsWeb) return true;
     if (!_pluginReady) return false;
@@ -255,7 +283,16 @@ class NotificationsService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       if (android != null) {
+        if (await android.areNotificationsEnabled() == true) return true;
+        if (!await explainPermission(PermissionPurpose.notifications)) {
+          return false;
+        }
         return await android.requestNotificationsPermission() ?? false;
+      }
+      if ((defaultTargetPlatform == TargetPlatform.iOS ||
+              defaultTargetPlatform == TargetPlatform.macOS) &&
+          !await explainPermission(PermissionPurpose.notifications)) {
+        return false;
       }
       final ios = _plugin
           .resolvePlatformSpecificImplementation<
@@ -343,9 +380,12 @@ class NotificationsService {
     }
     if (kIsWeb) {
       try {
+        if (!await explainPermission(PermissionPurpose.notifications)) {
+          return false;
+        }
         await requestPush();
       } catch (_) {}
-    } else if (!await _requestPermission()) {
+    } else if (!await requestNotificationPermission()) {
       return false;
     }
     await Storage.setBool(Storage.notificationsEnabled, true);
@@ -462,7 +502,9 @@ class NotificationsService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     return (await android?.canScheduleExactNotifications() ?? false) ||
-        (await android?.requestExactAlarmsPermission() ?? false);
+        (android != null &&
+            await explainPermission(PermissionPurpose.exact) &&
+            (await android.requestExactAlarmsPermission() ?? false));
   }
 
   static Future<void> scheduleTrip(
@@ -473,7 +515,7 @@ class NotificationsService {
     String summary, {
     Map<String, dynamic>? ride,
   }) async {
-    if (times.isEmpty || !await _requestPermission()) {
+    if (times.isEmpty || !await requestNotificationPermission()) {
       throw StateError('permission');
     }
     final pending = await reminders();
@@ -481,7 +523,9 @@ class NotificationsService {
     if (pending.any((p) => p.payload == payload)) return;
     if (kIsWeb) {
       try {
-        await requestPush();
+        if (await explainPermission(PermissionPurpose.notifications)) {
+          await requestPush();
+        }
       } catch (_) {}
       if (ride != null) _browser.removeWhere((i) => i['ride'] != null);
       for (final at in times) {
@@ -607,7 +651,8 @@ class NotificationsService {
     if (stops.isEmpty) return;
     final threshold = await getThreshold();
     final prefs = await preferences();
-    if (!windowOpen(prefs, tz.TZDateTime.now(tz.getLocation('Europe/Rome')))) {
+    final now = tz.TZDateTime.now(tz.getLocation('Europe/Rome'));
+    if (!windowOpen(prefs, now) && !stops.any(hasWindows)) {
       _imminentState.clear();
       return;
     }
@@ -625,6 +670,10 @@ class NotificationsService {
     }
     for (final stop in stops) {
       final stopId = '${stop['id']}';
+      if (!hasWindows(stop) && !windowOpen(prefs, now)) {
+        _imminentState.remove(stopId);
+        continue;
+      }
       final routes = stop['routes'] as List?;
       final boat = stop['service'] == 'navigation';
       if (boat && water?['available'] != true) continue;
@@ -636,6 +685,7 @@ class NotificationsService {
             ]
           : await ActvRealtime.passages(stopId);
       final passages = feed?.where((p) {
+        if (!matchesPassage(stop, prefs, now, "${p['time']}")) return false;
         final line = '${p['line']}'.split('_').first.toLowerCase();
         final dest = '${p['destination']}'.trim().toLowerCase();
         if (routes != null && routes.isNotEmpty) {

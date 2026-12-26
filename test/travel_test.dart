@@ -112,7 +112,7 @@ void main() {
     expect(changed, 'automobilistico');
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Pushed route finder opens options and returns in dark mode', (
+  testWidgets('Route finder expands options and returns in dark mode', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -133,8 +133,13 @@ void main() {
         .state<NavigatorState>(find.byType(Navigator))
         .push(MaterialPageRoute(builder: (_) => const RouteFinderScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.ensureVisible(find.byType(ExpansionTile));
+    await tester.tap(find.byType(ExpansionTile));
     await tester.pumpAndSettle();
+    for (final label in ['Tempo', 'Cambi', 'A piedi', 'Solo arrivo']) {
+      expect(find.text(label), findsWidgets);
+    }
+
     expect(find.byType(SwitchListTile), findsOneWidget);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();

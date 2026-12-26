@@ -1,3 +1,7 @@
+import 'services/permission_prompt.dart';
+import 'services/app_updates.dart';
+import 'services/hyper_island.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -46,7 +50,15 @@ void main() async {
   }
   final themeMode = await _loadThemeMode();
   final locale = await _loadLocale();
-  runApp(BussolaApp(themeMode: themeMode, locale: locale));
+  runApp(
+    BussolaApp(
+      themeMode: themeMode,
+      oled:
+          (await SharedPreferences.getInstance()).getString("theme_mode") ==
+          "oled",
+      locale: locale,
+    ),
+  );
 }
 
 Future<ThemeMode> _loadThemeMode() async {
@@ -69,8 +81,14 @@ Future<Locale?> _loadLocale() async {
 
 class BussolaApp extends StatefulWidget {
   final ThemeMode themeMode;
+  final bool oled;
   final Locale? locale;
-  const BussolaApp({super.key, required this.themeMode, this.locale});
+  const BussolaApp({
+    super.key,
+    required this.themeMode,
+    this.oled = false,
+    this.locale,
+  });
 
   static BussolaAppState of(BuildContext context) =>
       context.findAncestorStateOfType<BussolaAppState>()!;
@@ -84,6 +102,7 @@ class BussolaAppState extends State<BussolaApp> {
   late Locale? _locale = widget.locale;
 
   ThemeMode get themeMode => _mode;
+  late bool oled = widget.oled;
   Locale? get locale => _locale;
 
   Future<void> setLocale(String? code) async {
@@ -97,19 +116,28 @@ class BussolaAppState extends State<BussolaApp> {
     if (kIsWeb) await NotificationsService.sync();
   }
 
-  Future<void> setThemeMode(ThemeMode mode) async {
-    setState(() => _mode = mode);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('theme_mode', switch (mode) {
-      ThemeMode.light => 'light',
-      ThemeMode.dark => 'dark',
-      ThemeMode.system => 'system',
+  Future<void> setThemeMode(ThemeMode mode, {bool useOled = false}) async {
+    setState(() {
+      _mode = mode;
+      oled = useOled;
     });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'theme_mode',
+      useOled
+          ? 'oled'
+          : switch (mode) {
+              ThemeMode.light => 'light',
+              ThemeMode.dark => 'dark',
+              ThemeMode.system => 'system',
+            },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: permissionNavigator,
       scaffoldMessengerKey: NotificationsService.messenger,
       title: 'Bussolà',
       debugShowCheckedModeBanner: false,
@@ -117,8 +145,8 @@ class BussolaAppState extends State<BussolaApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: _mode,
+      darkTheme: AppTheme.dark(oled: oled),
+      themeMode: oled ? ThemeMode.dark : _mode,
       home: const CookieBanner(child: OfflineIndicator(child: MainShell())),
     );
   }
@@ -148,6 +176,13 @@ class MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     currentJourney.addListener(_follow);
+    if (HyperIsland.android) {
+      HyperIsland.channel.setMethodCallHandler((call) async {
+        if (mounted && call.method == 'open') {
+          await _openIsland();
+        }
+      });
+    }
     NotificationsService.opened.addListener(_openAlert);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -157,7 +192,35 @@ class MainShellState extends State<MainShell> {
         _openUrl(target.path.isEmpty ? Uri.base : target);
       }
       _openAlert();
+      if (HyperIsland.android) {
+        _openIsland();
+        AppUpdates.check(context);
+      }
     });
+  }
+
+  Future<void> _openIsland() async {
+    final args = await HyperIsland.channel.invokeMapMethod<String, String?>(
+      'consumeJourney',
+    );
+    if (!mounted || args == null) return;
+    Navigator.popUntil(context, (route) => route.isFirst);
+    final trip = args['tripId'];
+    if (trip == null || trip.isEmpty) {
+      select(0);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TripDetailsScreen(
+          tripId: trip,
+          stopId: args['stopId'],
+          line: args['line'],
+          navigation: args['mode'] == 'navigation',
+        ),
+      ),
+    );
   }
 
   void _openAlert() {
@@ -222,11 +285,12 @@ class MainShellState extends State<MainShell> {
   }
 
   void _follow() {
-    if (currentJourney.value != null) select(0);
+    if (mounted) select(currentJourney.value == null ? _index : 0);
   }
 
   @override
   void dispose() {
+    if (HyperIsland.android) HyperIsland.channel.setMethodCallHandler(null);
     NotificationsService.opened.removeListener(_openAlert);
     currentJourney.removeListener(_follow);
     super.dispose();
@@ -239,7 +303,10 @@ class MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          if (_index == 0) const HomeScreen() else const SizedBox(),
+          if (_index == 0 || currentJourney.value != null)
+            const HomeScreen()
+          else
+            const SizedBox(),
           if (_index == 1) const StopsScreen() else const SizedBox(),
           if (_index == 2) const RouteFinderScreen() else const SizedBox(),
           if (_index == 3)

@@ -7,7 +7,9 @@ import '../api/api_client.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cards.dart';
-import '../widgets/slim_header.dart';
+import '../widgets/app_header.dart';
+import '../widgets/line_browser.dart';
+import '../models/line_palette.dart';
 import '../widgets/service_switch.dart';
 
 class LineScheduleScreen extends StatefulWidget {
@@ -27,9 +29,16 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
   Object? _error;
   bool _loading = false;
   String _search = '';
+  int _generation = 0;
 
   static const _days = [
-    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
   ];
 
   @override
@@ -42,6 +51,7 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
   String get _dateStr => DateFormat('yyyy-MM-dd').format(_date);
 
   Future<void> _loadCatalog() async {
+    final token = ++_generation;
     setState(() {
       _loading = true;
       _error = null;
@@ -51,23 +61,33 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
       _line = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-catalog',
-          {'service': _service, 'date': _dateStr});
-      if (!mounted) return;
+      final res = await ApiClient.get('/api/line-catalog', {
+        'service': _service,
+        'date': _dateStr,
+      });
+      if (!mounted || token != _generation) return;
       setState(() {
         _catalog = [
           for (final l in ((res as Map)['lines'] as List? ?? []))
-            LineCatalogEntry.fromJson(l)
-        ];
+            LineCatalogEntry.fromJson(l),
+        ]..sort((a, b) => compareLines(a.line, b.line));
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted && token == _generation) {
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
+      }
     }
   }
 
   Future<void> _loadVariants(String line) async {
+    final token = ++_generation;
     setState(() {
+      _search = '';
+      FocusScope.of(context).unfocus();
       _line = line;
       _loading = true;
       _variants = null;
@@ -75,38 +95,58 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
       _error = null;
     });
     try {
-      final res = await ApiClient.get('/api/line-variants',
-          {'line': line, 'day': _day, 'date': _dateStr});
-      if (!mounted) return;
+      final res = await ApiClient.get('/api/line-variants', {
+        'line': line,
+        'service': _service,
+        'day': _day,
+        'date': _dateStr,
+      });
+      if (!mounted || token != _generation) return;
       setState(() {
         _variants = [
           for (final v in (((res as Map)['variants']) as List? ?? []))
-            LineVariant.fromJson(v)
+            LineVariant.fromJson(v),
         ];
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted && token == _generation) {
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
+      }
     }
   }
 
   Future<void> _loadSchedule(LineVariant v) async {
     if (v.tripId == null) return;
-    setState(() { _loading = true; _schedule = null; _error = null; });
+    final token = ++_generation;
+    setState(() {
+      _loading = true;
+      _schedule = null;
+      _error = null;
+    });
     try {
       final res = await ApiClient.get('/api/line-schedule', {
         'line': _line!,
+        'service': _service,
         'trips': v.tripId!,
         'day': _day,
         'date': _dateStr,
       });
-      if (!mounted) return;
+      if (!mounted || token != _generation) return;
       setState(() {
         _schedule = res as Map<String, dynamic>;
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = e; _loading = false; });
+      if (mounted && token == _generation) {
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -115,23 +155,28 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     return Scaffold(
       body: Column(
         children: [
-          SlimHeader(
+          AppHeader(
+            compact: true,
             showBack: true,
             title: context.l10n.moreLineSchedules,
-            subtitle:
-                _line == null ? context.l10n.chooseLine : context.l10n.lineDay(_line!, localizedDay(context, _day)),
+            subtitle: _line == null
+                ? context.l10n.chooseLine
+                : context.l10n.lineDay(_line!, localizedDay(context, _day)),
             actions: [
+              if (_line != null) serviceBadge(_service, _line!),
+              const SizedBox(width: 8),
               _HeaderIcon(
                 icon: Icons.calendar_today,
                 onTap: () async {
                   final d = await showDatePicker(
                     context: context,
                     initialDate: _date,
-                    firstDate:
-                        DateTime.now().subtract(const Duration(days: 30)),
+                    firstDate: DateTime.now().subtract(
+                      const Duration(days: 30),
+                    ),
                     lastDate: DateTime.now().add(const Duration(days: 90)),
                   );
-                  if (d != null) {
+                  if (mounted && d != null) {
                     setState(() => _date = d);
                     _loadCatalog();
                   }
@@ -160,34 +205,38 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
                       if (_line != null)
                         TextButton.icon(
                           onPressed: () => setState(() {
+                            if (_schedule != null) {
+                              _schedule = null;
+                              return;
+                            }
+                            _generation++;
+                            _loading = false;
+                            _error = null;
                             _line = null;
                             _variants = null;
                             _schedule = null;
                           }),
-                          icon: const Icon(Icons.arrow_back,
-                              size: 16),
-                          label: Text(context.l10n.linesChip),
+                          icon: const Icon(Icons.arrow_back, size: 16),
+                          label: Text(
+                            _schedule == null
+                                ? context.l10n.linesChip
+                                : context.l10n.variantsAvailable,
+                          ),
                         ),
                     ],
                   ),
                   if (_line == null) ...[
                     const SizedBox(height: 10),
-                    SectionLabel(context.l10n.lsSearchLabel),
+                    SectionLabel(context.l10n.browse),
                     const SizedBox(height: 6),
                     TextField(
                       decoration: InputDecoration(
                         hintText: context.l10n.searchLineHint,
-                        prefixIcon: const Icon(Icons.search,
-                            size: 20),
+                        prefixIcon: const Icon(Icons.search, size: 20),
                         isDense: true,
                       ),
-                      onChanged: (v) =>
-                          setState(() => _search = v),
+                      onChanged: (v) => setState(() => _search = v.trim()),
                     ),
-                    const SizedBox(height: 10),
-                    SectionLabel(context.l10n.lineLabel),
-                    const SizedBox(height: 6),
-                    _linePicker(),
                   ],
                 ],
               ),
@@ -203,68 +252,57 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     if (_loading) return const LoadingView();
     if (_error != null) {
       return ErrorView(
-          error: _error!,
-          onRetry: _line == null ? _loadCatalog : () => _loadVariants(_line!));
+        error: _error!,
+        onRetry: _line == null ? _loadCatalog : () => _loadVariants(_line!),
+      );
     }
     if (_schedule != null) return _scheduleView();
     if (_variants != null) return _variantsView();
     if (_line == null) {
-      return Center(
-          child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          _catalog == null
-              ? context.l10n.loading
-              : context.l10n.chooseLine,
-          style: TextStyle(color: context.muted),
-        ),
-      ));
+      return _linePicker();
     }
     return const LoadingView();
   }
 
-  /// `<select id="line-input">` populated from the catalog, filtered by
-  /// the search field — mirrors `lineSchedule.js` line picker.
   Widget _linePicker() {
     final entries = _catalog ?? const <LineCatalogEntry>[];
     final filtered = _search.isEmpty
         ? entries
         : entries
-            .where((e) =>
-                e.line.toLowerCase().contains(_search.toLowerCase()) ||
-                e.name.toLowerCase().contains(_search.toLowerCase()))
-            .toList();
-    return DropdownButtonFormField<String>(
-      isExpanded: true,
-      decoration: InputDecoration(
-        hintText: _catalog == null
-            ? context.l10n.loading
-            : context.l10n.chooseLine,
-        isDense: true,
-      ),
-      items: [
-        for (final e in filtered)
-          DropdownMenuItem(
-            value: e.line,
-            child: Text(
-              '${e.line} · ${e.name}',
-              overflow: TextOverflow.ellipsis,
+              .where(
+                (e) =>
+                    e.line.toLowerCase().contains(_search.toLowerCase()) ||
+                    e.name.toLowerCase().contains(_search.toLowerCase()),
+              )
+              .toList();
+    if (filtered.isEmpty) {
+      return Center(child: Text(context.l10n.noLinesAvailable));
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final entry in filtered)
+            ActionChip(
+              side: BorderSide(color: context.border),
+              label: serviceBadge(_service, entry.line),
+              onPressed: () => _loadVariants(entry.line),
             ),
-          ),
-      ],
-      onChanged: _catalog == null
-          ? null
-          : (v) {
-              if (v != null) _loadVariants(v);
-            },
+        ],
+      ),
     );
   }
 
   Widget _variantsView() {
     if (_variants!.isEmpty) {
       return Center(
-          child: Text(context.l10n.noActiveVariants,
-              style: TextStyle(color: context.muted)));
+        child: Text(
+          context.l10n.noActiveVariants,
+          style: TextStyle(color: context.muted),
+        ),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -277,18 +315,90 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                v.headsign.isEmpty
-                    ? '${v.origin} → ${v.terminus}'
-                    : v.headsign,
-                style: TextStyle(
-                    color: context.ink, fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  serviceBadge(_service, _line!),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${context.l10n.tripsCount(v.tripsCount)}${context.l10n.stopsCount(v.stopsCount)}',
+                      style: TextStyle(color: context.muted),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.variantInfo(v.origin, v.terminus, v.stopsCount, v.tripsCount),
-                style: TextStyle(color: context.muted, fontSize: 13),
-              ),
+              const SizedBox(height: 10),
+              for (final index in <int>{
+                0,
+                if (v.stops.length > 2) v.stops.length ~/ 2,
+                v.stops.length - 1,
+              })
+                if (index >= 0 && index < v.stops.length)
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 32,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Align(
+                              alignment: index == 0
+                                  ? Alignment.bottomCenter
+                                  : Alignment.topCenter,
+                              child: Container(
+                                width: 3,
+                                height:
+                                    index == 0 || index == v.stops.length - 1
+                                    ? 16
+                                    : 32,
+                                color:
+                                    catalogBadge(_service, _line!)?.$1 ??
+                                    context.green,
+                              ),
+                            ),
+                            CircleAvatar(
+                              radius: 6,
+                              backgroundColor:
+                                  catalogBadge(_service, _line!)?.$1 ??
+                                  context.green,
+                              child: CircleAvatar(
+                                radius: 3,
+                                backgroundColor: context.surface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          v.stops[index].name,
+                          style: TextStyle(
+                            fontWeight:
+                                index == 0 || index == v.stops.length - 1
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              if (v.stops.isEmpty) Text('${v.origin} → ${v.terminus}'),
+              if (v.stops.length > 3)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(context.l10n.allStops),
+                  children: [
+                    for (final stop in v.stops)
+                      ListTile(
+                        dense: true,
+                        leading: Text('${stop.seq}'),
+                        title: Text(stop.name),
+                      ),
+                  ],
+                ),
             ],
           ),
         );
@@ -301,8 +411,11 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
     final runs = (_schedule!['runs'] as List? ?? []);
     if (stops.isEmpty || runs.isEmpty) {
       return Center(
-          child: Text(context.l10n.noScheduleAvailable,
-              style: TextStyle(color: context.muted)));
+        child: Text(
+          context.l10n.noScheduleAvailable,
+          style: TextStyle(color: context.muted),
+        ),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,47 +429,51 @@ class _LineScheduleScreenState extends State<LineScheduleScreen> {
         ),
         Expanded(
           child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columnSpacing: 14,
-          headingRowHeight: 40,
-          dataRowMinHeight: 34,
-          dataRowMaxHeight: 40,
-          columns: [
-            DataColumn(label: Text(context.l10n.stopColumn)),
-            for (final r in runs)
-              DataColumn(
-                label: Text(
-                  '${r['start'] ?? ''}'.substring(0, 5),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-          ],
-          rows: [
-            for (var i = 0; i < stops.length; i++)
-              DataRow(cells: [
-                DataCell(
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 180),
-                    child: Text(
-                      '${stops[i]['name'] ?? ''}',
-                      overflow: TextOverflow.ellipsis,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columnSpacing: 14,
+                headingRowHeight: 40,
+                dataRowMinHeight: 34,
+                dataRowMaxHeight: 40,
+                columns: [
+                  DataColumn(label: Text(context.l10n.stopColumn)),
+                  for (final r in runs)
+                    DataColumn(
+                      label: Text(
+                        '${r['start'] ?? ''}'.substring(0, 5),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ),
-                for (final r in runs)
-                  DataCell(Text(
-                    '${(r['times'] as List? ?? [])[i] ?? '—'}'
-                        .substring(0, 5),
-                    style: TextStyle(color: context.muted),
-                  )),
-              ]),
-          ],
-        ),
-      ),
-        ),
+                ],
+                rows: [
+                  for (var i = 0; i < stops.length; i++)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Text(
+                              '${stops[i]['name'] ?? ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        for (final r in runs)
+                          DataCell(
+                            Text(
+                              '${(r['times'] as List? ?? [])[i] ?? '—'}'
+                                  .substring(0, 5),
+                              style: TextStyle(color: context.muted),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -377,7 +494,10 @@ class _HeaderIcon extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-            width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 20)),
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
       ),
     );
   }

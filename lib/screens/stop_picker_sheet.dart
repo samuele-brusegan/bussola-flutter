@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
+
+import '../api/api_client.dart';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
 import '../l10n/l10n_ext.dart';
 import '../services/stops_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cards.dart';
-import '../widgets/stop_tile.dart';
+import '../widgets/stop_row.dart';
 
 /// A route endpoint: a GTFS stop or a geocoded address — same shape the
 /// web app stores in `route_origin`/`route_destination`.
@@ -30,31 +30,35 @@ class RoutePoint {
   });
 
   factory RoutePoint.fromStop(StopGroup g) => RoutePoint(
-        type: 'stop',
-        name: g.name,
-        id: g.idsParam,
-        lat: g.lat,
-        lng: g.lon,
-        service: g.service,
-      );
+    type: 'stop',
+    name: g.name,
+    id: g.idsParam,
+    lat: g.lat,
+    lng: g.lon,
+    service: g.service,
+  );
 
   factory RoutePoint.fromJson(Map<String, dynamic> j) => RoutePoint(
-        type: '${j['type'] ?? 'stop'}',
-        name: '${j['name'] ?? ''}',
-        id: j['id']?.toString(),
-        lat: (j['lat'] is num) ? (j['lat'] as num).toDouble() : double.tryParse('${j['lat']}'),
-        lng: (j['lng'] is num) ? (j['lng'] as num).toDouble() : double.tryParse('${j['lng'] ?? j['lon']}'),
-        service: '${j['service'] ?? 'automobilistico'}',
-      );
+    type: '${j['type'] ?? 'stop'}',
+    name: '${j['name'] ?? ''}',
+    id: j['id']?.toString(),
+    lat: (j['lat'] is num)
+        ? (j['lat'] as num).toDouble()
+        : double.tryParse('${j['lat']}'),
+    lng: (j['lng'] is num)
+        ? (j['lng'] as num).toDouble()
+        : double.tryParse('${j['lng'] ?? j['lon']}'),
+    service: '${j['service'] ?? 'automobilistico'}',
+  );
 
   Map<String, dynamic> toJson() => {
-        'type': type,
-        'name': name,
-        if (id != null) 'id': id,
-        if (lat != null) 'lat': lat,
-        if (lng != null) 'lng': lng,
-        'service': service,
-      };
+    'type': type,
+    'name': name,
+    if (id != null) 'id': id,
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+    'service': service,
+  };
 
   /// `from`/`to` value for `/api/plan-route` (first stop id or "lat,lon").
   /// La API non accetta l'id composto "a-b" dei gruppi: usa `ids[0]` come
@@ -65,12 +69,15 @@ class RoutePoint {
 
 /// Bottom-sheet station selector — port of `/station-selector`:
 /// fuzzy search + Nominatim geocoding + Recenti/Preferite/Tutte sections.
-Future<RoutePoint?> showStationSelector(BuildContext context,
-    {String type = 'destination'}) {
+Future<RoutePoint?> showStationSelector(
+  BuildContext context, {
+  String type = 'destination',
+}) {
   return showModalBottomSheet<RoutePoint>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: false,
+    useSafeArea: true,
+    enableDrag: false,
     builder: (_) => _StationSelectorSheet(type: type),
   );
 }
@@ -90,7 +97,9 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   String _query = '';
   List<Map<String, dynamic>> _geocoded = [];
   Timer? _debounce;
-  RoutePoint? _selected;
+  bool _searching = false, _failed = false;
+  final _cache = <String, List<Map<String, dynamic>>>{};
+  final _sheet = DraggableScrollableController();
 
   @override
   void initState() {
@@ -101,6 +110,7 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _sheet.dispose();
     super.dispose();
   }
 
@@ -116,41 +126,43 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
   }
 
   void _onQuery(String q) {
-    setState(() => _query = q);
+    setState(() {
+      _query = q;
+      _geocoded = [];
+      _failed = false;
+      _searching = q.trim().length >= 3;
+    });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () => _geocode(q));
   }
 
-  /// Nominatim geocoding, viewbox on Venice, bounded, limit 5.
   Future<void> _geocode(String q) async {
-    if (q.trim().length < 3) {
-      if (mounted) setState(() => _geocoded = []);
-      return;
-    }
+    final key = q.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (key.length < 3) return;
     try {
-      final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
-        'q': q,
-        'format': 'json',
-        'limit': '5',
-        'bounded': '1',
-        'viewbox': '12.15,45.65,12.60,45.30',
-        'accept-language': Localizations.localeOf(context).languageCode,
-      });
-      final res = await http.get(uri, headers: {
-        'User-Agent': 'bussola-flutter (ACTV Live port)',
-      });
-      if (!mounted) return;
-      final data = jsonDecode(res.body) as List;
-      setState(() => _geocoded = [
-            for (final e in data)
-              if (e is Map)
-                {
-                  'name': e['display_name'],
-                  'lat': e['lat'],
-                  'lon': e['lon'],
-                }
-          ]);
-    } catch (_) {}
+      final results = _cache[key] ??= [
+        for (final e in await ApiClient.get('/api/geocode', {'q': key}) as List)
+          if (e is Map && e['lat'] != null && e['lon'] != null)
+            {
+              'name': e['fullName'] ?? e['name'],
+              'lat': e['lat'],
+              'lon': e['lon'],
+            },
+      ];
+      if (mounted && q == _query) {
+        setState(() {
+          _geocoded = results;
+          _searching = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && q == _query) {
+        setState(() {
+          _failed = true;
+          _searching = false;
+        });
+      }
+    }
   }
 
   StopGroup? _groupById(String idsParam) {
@@ -179,26 +191,56 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
         : StopsService.search(groups, _query);
     final favGroups = _query.isEmpty
         ? groups
-            ?.where((g) => _favorites.any((f) {
+              ?.where(
+                (g) => _favorites.any((f) {
                   final ids = g.idsParam.split('-');
                   return f.split('-').any((i) => ids.contains(i));
-                }))
-            .toList()
+                }),
+              )
+              .toList()
         : null;
 
     return DraggableScrollableSheet(
+      controller: _sheet,
       expand: false,
       initialChildSize: 0.88,
+      minChildSize: .55,
       builder: (context, scrollController) => Container(
         decoration: BoxDecoration(
           color: context.surface,
-          borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         ),
         child: Column(
           children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (details) {
+                if (!_sheet.isAttached) return;
+                if (details.delta.dy > 0) FocusScope.of(context).unfocus();
+                _sheet.jumpTo(
+                  (_sheet.size - _sheet.pixelsToSize(details.delta.dy)).clamp(
+                    .55,
+                    1.0,
+                  ),
+                );
+              },
+              child: SizedBox(
+                height: 32,
+                width: double.infinity,
+                child: Center(
+                  child: Container(
+                    width: 46,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: context.muted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
               child: Row(
                 children: [
                   Expanded(
@@ -215,11 +257,6 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                     onPressed: () => Navigator.pop(context),
                     child: Text(context.l10n.cancel),
                   ),
-                  if (_selected != null)
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, _selected),
-                      child: Text(context.l10n.done),
-                    ),
                 ],
               ),
             ),
@@ -229,6 +266,7 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: context.l10n.searchStopOrAddress,
+                  helperText: context.l10n.addressHint,
                   prefixIcon: const Icon(Icons.search),
                 ),
                 onChanged: _onQuery,
@@ -240,19 +278,30 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                   ? const LoadingView()
                   : ListView(
                       controller: scrollController,
-                      padding:
-                          const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        24 + MediaQuery.viewInsetsOf(context).bottom,
+                      ),
                       children: [
+                        if (_searching) const LinearProgressIndicator(),
+                        if (_failed)
+                          TextButton(
+                            onPressed: () => _onQuery(_query),
+                            child: Text(
+                              '${context.l10n.addressError} · ${context.l10n.retry}',
+                            ),
+                          ),
                         if (_query.isEmpty && _recent.isNotEmpty) ...[
                           _SheetLabel(context.l10n.recentStops),
-                          for (final r in _recent)
-                            _recentTile(r),
+                          for (final r in _recent) _recentTile(r),
                         ],
-                        if (favGroups != null &&
-                            favGroups.isNotEmpty) ...[
+                        if (favGroups != null && favGroups.isNotEmpty) ...[
                           _SheetLabel(context.l10n.favStops),
-                          for (final g in favGroups)
-                            _stopTile(g),
+                          for (final g in favGroups) _stopTile(g),
                         ],
                         if (_geocoded.isNotEmpty) ...[
                           _SheetLabel(context.l10n.addresses),
@@ -263,13 +312,12 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
                           Padding(
                             padding: const EdgeInsets.all(24),
                             child: Text(
-                                context.l10n.noStationFound,
-                                style:
-                                    TextStyle(color: context.muted)),
+                              context.l10n.noStationFound,
+                              style: TextStyle(color: context.muted),
+                            ),
                           )
                         else
-                          for (final g in filtered.take(60))
-                            _stopTile(g),
+                          for (final g in filtered.take(60)) _stopTile(g),
                       ],
                     ),
             ),
@@ -285,23 +333,15 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
     return _stopTile(g);
   }
 
-  Widget _stopTile(StopGroup g) {
-    final selected =
-        _selected?.type == 'stop' && _selected?.id == g.idsParam;
-    return Container(
-      decoration: selected
-          ? BoxDecoration(
-              color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: context.green, width: 1.5),
-            )
-          : null,
-      child: StopTile(
-        group: g,
-        onTap: () => _select(RoutePoint.fromStop(g)),
-      ),
-    );
-  }
+  Widget _stopTile(StopGroup g) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: StopRow(
+      group: g,
+      first: true,
+      last: true,
+      onTap: () => _select(RoutePoint.fromStop(g)),
+    ),
+  );
 
   Widget _addressTile(Map<String, dynamic> a) {
     final lat = double.tryParse('${a['lat']}');
@@ -309,11 +349,9 @@ class _StationSelectorSheetState extends State<_StationSelectorSheet> {
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      onTap: () => _select(RoutePoint(
-          type: 'address',
-          name: '${a['name']}',
-          lat: lat,
-          lng: lon)),
+      onTap: () => _select(
+        RoutePoint(type: 'address', name: '${a['name']}', lat: lat, lng: lon),
+      ),
       child: Row(
         children: [
           Icon(Icons.place_outlined, color: context.green),

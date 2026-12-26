@@ -38,6 +38,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static ({
+    DateTime at,
+    LatLng position,
+    List<StopGroup> nearby,
+    List<StopGroup> groups,
+  })?
+  _lastFix;
+  static Future<Position?>? _pending;
   List<StopGroup> _groups = [];
   List<StopGroup> _nearby = [];
   Set<String> _favorites = {};
@@ -68,15 +76,32 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final last = _lastFix;
+    if (widget.locate == StopsService.locate && last != null) {
+      _userPos = last.position;
+      _nearby = last.nearby;
+      _groups = last.groups;
+      _status = 'found';
+    }
+    _load(force: false);
     widget.checkService().then((r) {
       if (r != null && mounted) setState(() => _strike = r);
     });
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool force = true}) async {
     _favorites = await FavoritesService.loadIdParams();
-    _showTutorial = (await Storage.getString(Storage.homeTutorialSeen)) == null;
+    final seen = await Storage.getString(Storage.homeTutorialSeen);
+    _showTutorial = seen == null;
+    if (mounted && (_showTutorial || seen == 'replay')) {
+      await Storage.setString(Storage.homeTutorialSeen, '1');
+      if (seen == 'replay' && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _startTour();
+        });
+      }
+    }
+
     _journeyOrigin =
         await Storage.getJson(Storage.routeOrigin) as Map<String, dynamic>?;
     _journeyDestination = await Storage.getJson(
@@ -91,9 +116,26 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {}
 
     if (!mounted) return;
-    final pos = await widget.locate();
+    final native = widget.locate == StopsService.locate;
+    if (native &&
+        !force &&
+        _userPos != null &&
+        DateTime.now().difference(_lastFix!.at) < const Duration(minutes: 2)) {
+      return;
+    }
+    Position? fix;
+    try {
+      fix = native
+          ? await (_pending ??= StopsService.locate(
+              prompt: seen != null && seen != 'replay',
+            ).whenComplete(() => _pending = null))
+          : await widget.locate();
+    } catch (_) {}
+    final pos = fix;
+    if (pos == null && _userPos != null) return;
+
     if (!mounted) return;
-    if (pos != null) {
+    if (pos != null && _groups.isNotEmpty) {
       setState(() {
         _userPos = LatLng(pos.latitude, pos.longitude);
 
@@ -105,6 +147,14 @@ class _HomeScreenState extends State<HomeScreen> {
             pos.longitude,
             count: 3,
           );
+          if (native) {
+            _lastFix = (
+              at: DateTime.now(),
+              position: _userPos!,
+              nearby: _nearby,
+              groups: _groups,
+            );
+          }
         }
       });
     } else {
@@ -173,6 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _dismissTutorial() async {
+    if (!mounted) return;
     setState(() => _showTutorial = false);
     await Storage.setString(Storage.homeTutorialSeen, '1');
   }
@@ -225,9 +276,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   IconButton(
                     color: Colors.white,
-                    tooltip: l.qrOpenOnWeb,
+                    tooltip: l.shareApp,
                     onPressed: () => showQrDialog(context, '/'),
-                    icon: const Icon(Icons.qr_code),
+                    icon: const Icon(Icons.share_outlined),
                   ),
                 ],
                 search: TextField(
@@ -276,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Text('${l.allHomeStops} →'),
                     ),
                   ] else ...[
+                    if (_showTutorial) _tutorialCard(),
                     ValueListenableBuilder(
                       valueListenable: currentJourney,
                       builder: (_, data, child) => data == null
@@ -391,6 +443,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ),
+                          if (_status == 'unavailable')
+                            TextButton.icon(
+                              icon: const Icon(Icons.my_location),
+                              onPressed: () async {
+                                if (await StopsService.openLocationSettings()) {
+                                  return;
+                                }
+                                if (mounted) {
+                                  setState(() => _status = 'waiting');
+                                  await _load();
+                                }
+                              },
+                              label: Text(StopsService.locationAction(l)),
+                            ),
                           _rows(_nearby, distance: true),
                         ],
                       ),
@@ -433,12 +499,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    if (_showTutorial) _tutorialCard(),
                   ],
-                  ExpansionTile(
-                    title: Text(l.aboutHome),
-                    children: const [HomeFooter()],
-                  ),
                 ]),
               ),
             ),

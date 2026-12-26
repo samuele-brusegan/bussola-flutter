@@ -10,6 +10,86 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get browse => 'Browse lines';
+
+  @override
+  String get shareApp => 'Share';
+
+  @override
+  String get browserOpen => 'Open in browser';
+
+  @override
+  String get locationWhy =>
+      'Location finds nearby stops and centres the map. You can also search manually.';
+
+  @override
+  String get alertsWhy =>
+      'Allow notifications to receive the alerts and reminders you choose.';
+
+  @override
+  String get exactWhy =>
+      'Android will ask to allow alarms and reminders to notify you on time.';
+
+  @override
+  String get proceed => 'Continue';
+
+  @override
+  String get arrivalOnly => 'Arrival only';
+
+  @override
+  String get addressError => 'Address search unavailable';
+
+  @override
+  String get weekly => 'Monday to Friday';
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String get setupAlerts =>
+      'Pick a stop, then select the days and hours for alerts.';
+
+  @override
+  String get appearanceHelp => 'Theme and language';
+
+  @override
+  String get dataHelp => 'Tutorial, privacy, support and credits';
+
+  @override
+  String get favHelp => 'Manage stops saved on this device';
+
+  @override
+  String get travelHelp => 'Route preferences and map filters';
+
+  @override
+  String get gpsOff => 'Location is off. Open settings';
+
+  @override
+  String get gpsDenied => 'Allow location in settings';
+
+  @override
+  String get addressHint => 'Street, house number and town';
+
+  @override
+  String get weekRoutes => 'Weekly variants';
+
+  @override
+  String get pickMapLine => 'Pick a line to view its route';
+
+  @override
+  String get alertDay => 'All day';
+
+  @override
+  String get alertMorning => 'Morning';
+
+  @override
+  String get alertEvening => 'Afternoon';
+
+  @override
+  String get alertFilterHelp =>
+      'These filters apply to all stops. Leave them blank to use only the individual stop settings.';
+
+  @override
   String get appTitle => 'Bussolà';
 
   @override
@@ -32,7 +112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchStops => 'Stop alerts';
 
   @override
-  String get addWatch => '+ Add route';
+  String get addWatch => 'Add stop';
 
   @override
   String get whenAlerts => 'Days, times and alerts';
@@ -361,7 +441,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journeySection => 'Your last journey';
 
   @override
-  String get journeyResume => 'Resume journey';
+  String get journeyResume => 'Resume';
 
   @override
   String get modify => 'Edit';
@@ -721,13 +801,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get optimizeFor => 'Optimize for';
 
   @override
-  String get optTime => 'time';
+  String get optTime => 'Time';
 
   @override
-  String get optTransfers => 'transfers';
+  String get optTransfers => 'Transfers';
 
   @override
-  String get optWalking => 'walking';
+  String get optWalking => 'Walking';
 
   @override
   String get returnTrip => 'Return';

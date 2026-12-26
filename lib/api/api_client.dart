@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiClient {
   ApiClient._();
 
-  static const String defaultBaseUrl = 'https://actv-live.brusegan.it';
+  static const String defaultBaseUrl = 'https://bussola.brusegan.it';
   static const String _prefKey = 'api_base_url';
 
   static String _baseUrl = defaultBaseUrl;
@@ -55,7 +55,11 @@ class ApiClient {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('HTTP ${res.statusCode}', statusCode: res.statusCode);
     }
-    return jsonDecode(utf8.decode(res.bodyBytes));
+    try {
+      return jsonDecode(utf8.decode(res.bodyBytes));
+    } on FormatException {
+      throw ApiException('Risposta non valida dal server ($path)');
+    }
   }
 
   static Future<dynamic> post(String path, Map<String, dynamic> body) async {
@@ -69,7 +73,11 @@ class ApiClient {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('HTTP ${res.statusCode}', statusCode: res.statusCode);
     }
-    return jsonDecode(utf8.decode(res.bodyBytes));
+    try {
+      return jsonDecode(utf8.decode(res.bodyBytes));
+    } on FormatException {
+      throw ApiException('Risposta non valida dal server ($path)');
+    }
   }
 }
 

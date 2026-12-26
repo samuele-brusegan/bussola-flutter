@@ -69,9 +69,8 @@ extension AppPalette on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get ink => isDark ? AppColors.darkInk : AppColors.lightInk;
   Color get muted => isDark ? AppColors.darkMuted : AppColors.lightMuted;
-  Color get surface => isDark ? AppColors.darkSurface : AppColors.lightSurface;
-  Color get surface2 =>
-      isDark ? AppColors.darkSurface2 : AppColors.lightSurface2;
+  Color get surface => Theme.of(this).colorScheme.surface;
+  Color get surface2 => Theme.of(this).scaffoldBackgroundColor;
   Color get border => isDark ? AppColors.darkBorder : AppColors.lightBorder;
   Color get green => isDark ? AppColors.darkGreen : AppColors.lightGreen;
   Color get greenDark =>
@@ -85,13 +84,22 @@ class AppTheme {
   static const double radius = 18.0;
 
   static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData dark({bool oled = false}) =>
+      _build(Brightness.dark, oled: oled);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, {bool oled = false}) {
     final dark = brightness == Brightness.dark;
     final ink = dark ? AppColors.darkInk : AppColors.lightInk;
-    final surface = dark ? AppColors.darkSurface : AppColors.lightSurface;
-    final surface2 = dark ? AppColors.darkSurface2 : AppColors.lightSurface2;
+    final surface = oled
+        ? Colors.black
+        : dark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
+    final surface2 = oled
+        ? Colors.black
+        : dark
+        ? AppColors.darkSurface2
+        : AppColors.lightSurface2;
     final border = dark ? AppColors.darkBorder : AppColors.lightBorder;
     final blue = dark ? AppColors.darkBlue : AppColors.lightBlue;
     final muted = dark ? AppColors.darkMuted : AppColors.lightMuted;

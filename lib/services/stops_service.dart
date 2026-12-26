@@ -1,5 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appFlavor;
+
+import '../l10n/app_localizations.dart';
+import 'permission_prompt.dart';
+
 import 'package:geolocator/geolocator.dart';
 
 import '../api/api_client.dart';
@@ -251,22 +257,36 @@ class StopsService {
     return scored.map((e) => e.$2).toList();
   }
 
-  /// First word of each stop name → zone with its stops (zones view).
+  static String zoneName(String name) {
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (RegExp(r'^27 ottobre\b', caseSensitive: false).hasMatch(clean)) {
+      return '27 Ottobre (Mestre)';
+    }
+    final words = clean.split(' ');
+    final count =
+        RegExp(
+          r'^(san|santa|santo|s[.]|via|viale|piazza|piazzale|p[.]le|campo|ponte|isola|porto|ca[’\x27]?|\d+|mestre|lido)$',
+          caseSensitive: false,
+        ).hasMatch(words.first)
+        ? 2
+        : 1;
+    return words.take(count).join(' ');
+  }
+
   static Map<String, List<StopGroup>> zones(List<StopGroup> groups) {
     final map = <String, List<StopGroup>>{};
     final seen = <String>{};
     for (final g in groups) {
       final key = g.name.toUpperCase();
       if (!seen.add(key)) continue;
-      final first = g.name.split(RegExp(r'\s+')).first;
+      final first = zoneName(g.name);
       map.putIfAbsent(first.toUpperCase(), () => []).add(g);
     }
     final sorted = Map.fromEntries(
       map.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
     );
     return {
-      for (final e in sorted.entries)
-        e.value.first.name.split(RegExp(r'\s+')).first: e.value,
+      for (final e in sorted.entries) zoneName(e.value.first.name): e.value,
     };
   }
 
@@ -303,26 +323,72 @@ class StopsService {
     return '${(meters / 1000).toStringAsFixed(1)} km';
   }
 
-  static Future<Position?> locate() async {
+  static bool _disabled = false, _blocked = false;
+  static String locationAction(AppLocalizations l) => _disabled
+      ? l.gpsOff
+      : _blocked
+      ? l.gpsDenied
+      : l.retry;
+  static Future<bool> openLocationSettings() async {
+    if (kIsWeb) return false;
+    if (_disabled && !await Geolocator.isLocationServiceEnabled()) {
+      return Geolocator.openLocationSettings();
+    }
+    if (_blocked &&
+        await Geolocator.checkPermission() ==
+            LocationPermission.deniedForever) {
+      return Geolocator.openAppSettings();
+    }
+    return false;
+  }
+
+  static Future<Position?> locate({bool prompt = true}) async {
     try {
+      _disabled = false;
+      _blocked = false;
+      if (!kIsWeb && !await Geolocator.isLocationServiceEnabled()) {
+        _disabled = true;
+        return null;
+      }
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
+      if (perm == LocationPermission.denied ||
+          (kIsWeb && perm == LocationPermission.unableToDetermine)) {
+        if (!prompt || !await explainPermission(PermissionPurpose.location)) {
+          return null;
+        }
         perm = await Geolocator.requestPermission();
       }
+      _blocked = perm == LocationPermission.deniedForever;
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         return null;
       }
-      return await Geolocator.getCurrentPosition(
-        // forceLocationManager: su Android usa LocationManager invece dei
-        // Google Play Services (necessario per il flavor F-Droid, innocuo
-        // altrove; i parametri Android-specific sono ignorati su altre OS).
-        locationSettings: AndroidSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: const Duration(seconds: 8),
-          forceLocationManager: true,
-        ),
-      );
+      const timeout = Duration(seconds: 18);
+      try {
+        return await Geolocator.getCurrentPosition(
+          locationSettings:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+              ? AndroidSettings(
+                  accuracy: LocationAccuracy.high,
+                  timeLimit: timeout,
+                  forceLocationManager: appFlavor == 'fdroid',
+                )
+              : const LocationSettings(
+                  accuracy: LocationAccuracy.high,
+                  timeLimit: timeout,
+                ),
+        );
+      } catch (_) {
+        if (kIsWeb) return null;
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null &&
+            DateTime.now().difference(last.timestamp) <
+                const Duration(minutes: 5) &&
+            last.accuracy <= 250) {
+          return last;
+        }
+        return null;
+      }
     } catch (_) {
       return null;
     }
